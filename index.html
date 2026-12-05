@@ -16,7 +16,7 @@
 :root{
   --bg:#f6f6f4; --panel:#ffffff; --panel2:#efefec; --line:#e2e2de; --text:#1d1e21; --muted:#6b6d73; --accent:#4f5bd5; --accent-soft:#e7e9fb;
   --done:#1f9d6b; --warn:#d97706; --danger:#d14343; --shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05);
-  --radius:12px; --col-w:300px;
+  --radius:12px; --col-w:320px;
   --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
   color-scheme:light;
 }
@@ -69,18 +69,29 @@ header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1
 
 /* board */
 main{flex:1;min-height:0;position:relative}
-.board{display:flex;gap:12px;padding:12px;height:100%;overflow-x:auto;overflow-y:hidden;align-items:stretch;scroll-snap-type:x proximity}
-.col{flex:0 0 var(--col-w);display:flex;flex-direction:column;background:var(--panel2);border-radius:var(--radius);min-height:0;scroll-snap-align:start}
+.board{display:flex;gap:14px;padding:14px;height:100%;overflow-x:auto;overflow-y:hidden;align-items:stretch;scroll-snap-type:x proximity}
+.col{flex:1 0 var(--col-w);max-width:520px;display:flex;flex-direction:column;background:var(--panel2);border-radius:var(--radius);min-height:0;scroll-snap-align:start}
 .col-head{display:flex;align-items:center;gap:8px;padding:10px 10px 6px 12px;font-weight:650;font-size:14px}
 .col-head .count{color:var(--muted);font-weight:500}
 .col-body{flex:1;overflow-y:auto;padding:4px 8px 12px;display:flex;flex-direction:column;gap:8px;min-height:60px}
 .col.drop-target{outline:2px dashed var(--accent);outline-offset:-2px}
-.card{background:var(--panel);border-radius:10px;box-shadow:var(--shadow);padding:10px 11px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:1px solid transparent;position:relative;touch-action:manipulation}
+.card{background:var(--panel);border-radius:12px;box-shadow:var(--shadow);padding:14px 15px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:1px solid transparent;position:relative;touch-action:manipulation}
 .card:hover{border-color:var(--line)}
 .card.dragging{opacity:.35}
-.card .cover{margin:-10px -11px 8px;border-radius:10px 10px 0 0;overflow:hidden;max-height:130px;background:var(--panel2)}
-.card .cover img,.card .cover video{width:100%;display:block;max-height:130px;object-fit:cover;pointer-events:none}
-.card .ttl{font-weight:560;word-break:break-word}
+.card .cover{margin:-14px -15px 10px;border-radius:12px 12px 0 0;overflow:hidden;max-height:160px;background:var(--panel2)}
+.card .cover img,.card .cover video{width:100%;display:block;max-height:160px;object-fit:cover;pointer-events:none}
+.card .ttl{font-weight:600;font-size:16px;line-height:1.35;word-break:break-word}
+.card .meta{font-size:12.5px;margin-top:9px}
+.col-body{gap:10px!important}
+.drill{display:block;margin-top:10px;border:0;background:var(--panel2);color:var(--muted);font-size:12.5px;font-weight:600;border-radius:8px;padding:6px 10px;width:100%;text-align:left}
+.drill:hover{background:var(--accent-soft);color:var(--accent)}
+.filters{display:flex;align-items:center;gap:6px;min-width:0}
+.filter{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 4px 0 10px;max-width:260px}
+.filter.on{border-color:var(--accent);background:var(--accent-soft)}
+.filter select{border:0;background:transparent;padding:7px 4px;font-weight:550;font-size:14px;max-width:220px;min-width:0;text-overflow:ellipsis;cursor:pointer;outline:none}
+.flt-sep{color:var(--muted);font-weight:600}
+.filter.proj select{font-weight:650}
+.app-title{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;padding:0 4px}
 .card .done-ttl{text-decoration:line-through;color:var(--muted)}
 .meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:7px;font-size:12px;color:var(--muted)}
 .tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--panel2);color:var(--text);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -231,10 +242,15 @@ main{flex:1;min-height:0;position:relative}
   .modal-body{padding-bottom:calc(30px + var(--safe-b))}
   .link-form{grid-template-columns:1fr}
   .title-input{font-size:20px}
-  .subbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:8px}
-  .subbar::-webkit-scrollbar{display:none}
-  .subbar>*{flex:none}
-  .chips,.ms-strip{overflow:visible;max-width:none}
+  .subbar{gap:8px}
+  .subbar>.seg{flex:none}
+  .filters{width:100%;order:2;flex-wrap:wrap}
+  .flt-sep{display:none}
+  .filter{flex:1 1 140px;max-width:none;min-width:0}
+  .filter.proj{flex-basis:100%}
+  .filter select{max-width:none;width:100%}
+  .subbar [data-clear]{order:1;margin-left:auto}
+  .ms-strip{order:3;width:100%}
 }
 @media (min-width:701px){ .show-sm{display:none!important} }
 </style>
@@ -242,8 +258,8 @@ main{flex:1;min-height:0;position:relative}
 <body>
 <div id="app">
   <header>
-    <button class="icon-btn" id="btnDrawer" title="Projects">☰</button>
-    <button class="proj-btn" id="btnProj"><span class="dot" id="projDot"></span><span class="t" id="projName">—</span></button>
+    <span class="app-title"><svg width="22" height="22" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#4f5bd5"/><g fill="#fff"><rect x="96" y="112" width="88" height="200" rx="20"/><rect x="212" y="112" width="88" height="288" rx="20" opacity=".85"/><rect x="328" y="112" width="88" height="140" rx="20" opacity=".7"/></g></svg>Tracker</span>
+    <button class="btn small" id="btnProj" title="Project details, notes and links" style="white-space:nowrap"><span class="hide-sm">Project info</span><span class="show-sm">ⓘ Info</span></button>
     <div class="spacer"></div>
     <button class="save-ind" id="saveInd"></button>
     <input id="search" class="hide-sm" type="search" placeholder="Search…">
@@ -288,7 +304,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const isTouch = () => matchMedia('(pointer:coarse)').matches;
 
 let state = null;
-const ui = { view:'board', level:'task', epicFilter:'all', search:'', collapsed:new Set(), modalStack:[], lightbox:null };
+const ui = { view:'board', epicFilter:'all', taskFilter:'all', search:'', collapsed:new Set(), modalStack:[], lightbox:null };
 
 /* ---------------- IndexedDB ---------------- */
 let dbp = null;
@@ -648,8 +664,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyThe
 function render(){
   applyTheme();
   const p = curProject();
-  $('#projName').textContent = p ? p.title : 'No project';
-  $('#projDot').style.background = p?.color || 'var(--line)';
+  $('#btnProj').classList.toggle('hidden', !p);
   renderSubbar(); renderMain();
 }
 
@@ -659,14 +674,25 @@ function renderSubbar(){
   sb.classList.remove('hidden');
   const views = [['board','Board'],['outline','Outline'],['milestones','Milestones']];
   let h = `<div class="seg">${views.map(([v,l]) => `<button data-view="${v}" class="${ui.view===v?'on':''}">${l}</button>`).join('')}</div>`;
+  const ps = projects(), act = ps.filter(x => x.status !== 'done'), fin = ps.filter(x => x.status === 'done');
+  const pOpt = x => `<option value="${x.id}" ${x.id===p.id?'selected':''}>${esc(x.title)}</option>`;
+  h += `<div class="filters"><label class="filter proj"><span class="dot" style="background:${p.color}"></span>
+    <select id="fltProj" aria-label="Project">${act.map(pOpt).join('')}${fin.length ? `<optgroup label="Completed">${fin.map(pOpt).join('')}</optgroup>` : ''}<option value="__new">＋ New project…</option></select></label>`;
   if(ui.view === 'board'){
-    h += `<div class="seg"><button data-level="task" class="${ui.level==='task'?'on':''}">Tasks</button><button data-level="epic" class="${ui.level==='epic'?'on':''}">Epics</button></div>`;
-    if(ui.level === 'task'){
-      const eps = epicsOf(p.id);
-      h += `<div class="chips"><button class="chip ${ui.epicFilter==='all'?'on':''}" data-epic="all">All epics</button>` +
-        eps.map(e => `<button class="chip ${ui.epicFilter===e.id?'on':''}" data-epic="${e.id}"><span class="dot" style="background:${e.color}"></span>${esc(e.title)}</button>`).join('') +
-        (tasksOfProject(p.id).some(t => !epicOf(t)) ? `<button class="chip ${ui.epicFilter==='none'?'on':''}" data-epic="none">No epic</button>` : '') + `</div>`;
+    validateFilters(p);
+    const eps = epicsOf(p.id);
+    const hasLoose = tasksOfProject(p.id).some(t => !epicOf(t));
+    const ep = item(ui.epicFilter);
+    h += `<span class="flt-sep">›</span>
+      <label class="filter ${ui.epicFilter !== 'all' ? 'on' : ''}"><span class="dot" style="background:${ep?.color || 'var(--line)'}"></span>
+        <select id="fltEpic" aria-label="Epic filter"><option value="all">All epics</option>${eps.map(e => `<option value="${e.id}" ${ui.epicFilter===e.id?'selected':''}>${esc(e.title)}</option>`).join('')}${hasLoose ? `<option value="none" ${ui.epicFilter==='none'?'selected':''}>No epic</option>` : ''}</select></label>`;
+    if(ui.epicFilter !== 'all'){
+      h += `<span class="flt-sep">›</span><label class="filter ${ui.taskFilter !== 'all' ? 'on' : ''}"><select id="fltTask" aria-label="Task filter"><option value="all">All tasks</option>${filterTasks(p).map(t => `<option value="${t.id}" ${ui.taskFilter===t.id?'selected':''}>${esc(t.title)}</option>`).join('')}</select></label>`;
     }
+  }
+  h += `</div>`;
+  if(ui.view === 'board'){
+    if(ui.epicFilter !== 'all') h += `<button class="btn small" data-clear="1" title="Back to all epics">✕ Clear</button>`;
     const ms = Object.values(state.milestones).filter(m => m.projectId === p.id).sort((a,b) => (a.due||'9').localeCompare(b.due||'9'));
     if(ms.length){
       h += `<div class="ms-strip">` + ms.map(m => { const pr = prog(milestoneTasks(m)); const pct = pr.total ? pr.done/pr.total*100 : 0;
@@ -690,12 +716,27 @@ function renderMain(){
   if(ui.view === 'milestones') return renderMilestones(main, p);
 }
 
+/* Board drill-down: no filter = epics; epic picked = its tasks; task picked = its subtasks */
+const boardLevel = () => ui.epicFilter === 'all' ? 'epic' : ui.taskFilter === 'all' ? 'task' : 'subtask';
+function filterTasks(p){ return ui.epicFilter === 'none' ? tasksOfProject(p.id).filter(t => !epicOf(t)) : tasksOfEpic(ui.epicFilter); }
+function validateFilters(p){
+  const e = item(ui.epicFilter);
+  if(ui.epicFilter !== 'all' && ui.epicFilter !== 'none' && !(e && e.type === 'epic' && e.parentId === p.id)) ui.epicFilter = 'all';
+  if(ui.epicFilter === 'none' && !tasksOfProject(p.id).some(t => !epicOf(t))) ui.epicFilter = 'all';
+  if(ui.epicFilter === 'all' || (ui.taskFilter !== 'all' && !filterTasks(p).some(t => t.id === ui.taskFilter))) ui.taskFilter = 'all';
+}
+function setFilters(epic, task='all'){
+  ui.epicFilter = epic; ui.taskFilter = task;
+  const p = curProject(); if(p){ prefs.filters ??= {}; prefs.filters[p.id] = {epic, task}; savePrefs(); }
+  render();
+}
+function restoreFilters(){ const f = prefs.filters?.[prefs.cur]; ui.epicFilter = f?.epic || 'all'; ui.taskFilter = f?.task || 'all'; }
+function boardParent(p){ return boardLevel() === 'epic' ? p.id : boardLevel() === 'task' ? (ui.epicFilter === 'none' ? p.id : ui.epicFilter) : ui.taskFilter; }
 function boardItems(p){
-  if(ui.level === 'epic') return epicsOf(p.id).filter(matchesSearch);
-  let ts = tasksOfProject(p.id);
-  if(ui.epicFilter === 'none') ts = ts.filter(t => !epicOf(t));
-  else if(ui.epicFilter !== 'all') ts = ts.filter(t => epicOf(t)?.id === ui.epicFilter);
-  return ts.filter(matchesSearch);
+  validateFilters(p);
+  const lvl = boardLevel();
+  const list = lvl === 'epic' ? epicsOf(p.id) : lvl === 'task' ? filterTasks(p) : children(ui.taskFilter, 'subtask');
+  return list.filter(matchesSearch);
 }
 
 function renderBoard(main, p){
@@ -706,7 +747,7 @@ function renderBoard(main, p){
     return `<section class="col" data-status="${s.id}">
       <div class="col-head"><span>${s.label}</span><span class="count">${col.length}</span><span class="spacer"></span><button class="icon-btn" style="height:28px;min-width:28px;font-size:16px" data-act="quick-add" data-status="${s.id}" title="Add">＋</button></div>
       <div class="col-body" data-status="${s.id}">${col.map(cardHtml).join('')}
-        <button class="add-btn" data-act="quick-add" data-status="${s.id}">＋ Add ${ui.level === 'epic' ? 'epic' : 'task'}</button></div>
+        <button class="add-btn" data-act="quick-add" data-status="${s.id}">＋ Add ${boardLevel()}</button></div>
     </section>`;
   }).join('') + `</div>`;
   $('#board').scrollLeft = scrollL;
@@ -721,7 +762,7 @@ function cardHtml(it){
   const overdue = it.due && it.status !== 'done' && it.due < new Date().toISOString().slice(0,10);
   const pct = sp.total ? sp.done / sp.total * 100 : 0;
   let meta = '';
-  if(ep) meta += `<span class="tag"><span class="dot" style="background:${ep.color}"></span>${esc(ep.title)}</span>`;
+  if(ep && ui.epicFilter === 'all') meta += `<span class="tag"><span class="dot" style="background:${ep.color}"></span>${esc(ep.title)}</span>`;
   if(it.type === 'epic') meta += `<span class="dot" style="background:${it.color}"></span>`;
   if(it.priority && it.priority !== 'none') meta += `<span class="prio ${it.priority}">${it.priority === 'high' ? '▲ High' : it.priority === 'med' ? '◆ Med' : '▽ Low'}</span>`;
   if(it.due) meta += `<span class="${overdue ? 'overdue' : ''}">📅 ${fmtDate(it.due)}</span>`;
@@ -733,6 +774,7 @@ function cardHtml(it){
     <div class="ttl ${it.status === 'done' ? 'done-ttl' : ''}">${esc(it.title)}</div>
     ${meta ? `<div class="meta">${meta}</div>` : ''}
     ${sp.total ? `<div class="meta"><span class="bar ${pct===100?'full':''}"><i style="width:${pct}%"></i></span><span>${sp.done}/${sp.total} ${it.type === 'epic' ? 'tasks' : 'subtasks'}</span></div>` : ''}
+    ${it.type !== 'subtask' ? `<button class="drill" data-drill="${it.id}">${it.type === 'epic' ? 'View tasks' : 'View subtasks'} ›</button>` : ''}
   </article>`;
 }
 function fmtDate(d){ const [y,m,dd] = d.split('-').map(Number); return new Date(y, m-1, dd).toLocaleDateString(undefined, {month:'short', day:'numeric'}); }
@@ -804,9 +846,16 @@ function renderMilestones(main, p){
 $('#subbar').addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   if(b.dataset.view){ ui.view = b.dataset.view; render(); }
-  else if(b.dataset.level){ ui.level = b.dataset.level; render(); }
-  else if(b.dataset.epic){ ui.epicFilter = b.dataset.epic; render(); }
+  else if(b.dataset.clear){ setFilters('all'); }
   else if(b.dataset.ms){ openMilestone(b.dataset.ms); }
+});
+$('#subbar').addEventListener('change', e => {
+  if(e.target.id === 'fltProj'){
+    if(e.target.value === '__new') return newProject();
+    prefs.cur = e.target.value; restoreFilters(); persist(); render(); return;
+  }
+  if(e.target.id === 'fltEpic') setFilters(e.target.value);
+  if(e.target.id === 'fltTask') setFilters(ui.epicFilter, e.target.value);
 });
 
 let lastDragEnd = 0;
@@ -824,6 +873,8 @@ $('#main').addEventListener('click', e => {
   if(ck){ setStatus(item(ck.dataset.check), ck.checked ? 'done' : 'todo'); recomputeMilestones(); persist(); render(); return; }
   const ms = t.closest('[data-ms]'); if(ms) return openMilestone(ms.dataset.ms);
   const op = t.closest('[data-open]'); if(op) return openDetail(op.dataset.open);
+  const dr = t.closest('[data-drill]');
+  if(dr && Date.now() - lastDragEnd > 350){ const it = item(dr.dataset.drill); return it.type === 'epic' ? setFilters(it.id) : setFilters(epicOf(it)?.id || 'none', it.id); }
   const card = t.closest('.card');
   if(card && Date.now() - lastDragEnd > 350) openDetail(card.dataset.id);
 });
@@ -832,15 +883,13 @@ function quickAdd(status){
   const body = $(`.col-body[data-status="${status}"]`); if(!body) return;
   $$('.quick-add').forEach(q => q.remove());
   const wrap = document.createElement('div'); wrap.className = 'quick-add';
-  wrap.innerHTML = `<textarea rows="2" placeholder="${ui.level==='epic'?'Epic':'Task'} title… (Enter to add)"></textarea><div style="display:flex;gap:6px"><button class="btn primary small">Add</button><button class="btn small">Cancel</button></div>`;
+  wrap.innerHTML = `<textarea rows="2" placeholder="${TYPE_LABEL[boardLevel()]} title… (Enter to add)"></textarea><div style="display:flex;gap:6px"><button class="btn primary small">Add</button><button class="btn small">Cancel</button></div>`;
   body.prepend(wrap); body.scrollTop = 0;
   const ta = $('textarea', wrap); ta.focus();
   const commit = (keepOpen) => {
     const title = ta.value.trim(); if(!title){ wrap.remove(); return; }
     const p = curProject();
-    let parent = p.id;
-    if(ui.level === 'task' && ui.epicFilter !== 'all' && ui.epicFilter !== 'none') parent = ui.epicFilter;
-    const it = mkItem(ui.level === 'epic' ? 'epic' : 'task', parent, title, {status});
+    const it = mkItem(boardLevel(), boardParent(p), title, {status});
     const top = Math.min(0, ...boardItems(p).filter(i => i.status === status && i.id !== it.id).map(i => i.order || 0));
     it.order = top - 1000;
     recomputeMilestones(); persist(); renderMain();
@@ -853,13 +902,14 @@ function quickAdd(status){
 
 function newProject(){
   const p = mkItem('project', null, 'New project');
-  prefs.cur = p.id; ui.epicFilter = 'all'; persist(); closeDrawer(); render(); openDetail(p.id, true);
+  prefs.cur = p.id; ui.epicFilter = 'all'; ui.taskFilter = 'all'; persist(); closeDrawer(); render(); openDetail(p.id, true);
 }
 function newTask(){
   const p = curProject(); if(!p) return newProject();
-  if(ui.view === 'board' && ui.level === 'epic'){ const e = mkItem('epic', p.id, 'New epic'); persist(); render(); return openDetail(e.id, true); }
-  const parent = (ui.epicFilter !== 'all' && ui.epicFilter !== 'none') ? ui.epicFilter : p.id;
-  const t = mkItem('task', parent, 'New task'); recomputeMilestones(false); persist(); render(); openDetail(t.id, true);
+  validateFilters(p);
+  const type = ui.view === 'board' ? boardLevel() : 'task';
+  const parent = ui.view === 'board' ? boardParent(p) : p.id;
+  const t = mkItem(type, parent, 'New ' + type); recomputeMilestones(false); persist(); render(); openDetail(t.id, true);
 }
 $('#btnNew').onclick = () => curProject() ? newTask() : newProject();
 
@@ -957,11 +1007,10 @@ function openDrawer(){
     <button class="btn primary" id="drNew" style="margin-top:10px">＋ New project</button>
     <div class="note" style="font-size:12px;color:var(--muted);margin-top:10px;padding:0 4px">${syncOn() ? 'Syncing with ' + esc(sync.owner + '/' + sync.repo) : 'Saved on this device only'}</div>`;
   document.body.append(scrim, d);
-  d.addEventListener('click', e => { const pi = e.target.closest('[data-pid]'); if(pi){ prefs.cur = pi.dataset.pid; ui.epicFilter = 'all'; persist(); closeDrawer(); render(); } });
+  d.addEventListener('click', e => { const pi = e.target.closest('[data-pid]'); if(pi){ prefs.cur = pi.dataset.pid; restoreFilters(); persist(); closeDrawer(); render(); } });
   $('#drNew').onclick = newProject;
 }
 function closeDrawer(){ $('#scrim')?.remove(); $('#drawer')?.remove(); }
-$('#btnDrawer').onclick = openDrawer;
 $('#btnProj').onclick = () => { const p = curProject(); p ? openDetail(p.id) : newProject(); };
 
 /* ---------------- Menu ---------------- */
@@ -1487,6 +1536,7 @@ async function boot(){
   else if(!syncOn()){ seed(); persist(); }
   else state = migrate(blankState());
   setSyncInd(syncOn() ? 'syncing' : 'saved');
+  restoreFilters();
   render();
   if(syncOn()) syncNow();
   if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
