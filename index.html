@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tracker">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16171a" media="(prefers-color-scheme: dark)">
+<title>Project Tracker</title>
+<style>
+:root{
+  --bg:#f6f6f4; --panel:#ffffff; --panel2:#efefec; --line:#e2e2de; --text:#1d1e21; --muted:#6b6d73; --accent:#4f5bd5; --accent-soft:#e7e9fb;
+  --done:#1f9d6b; --warn:#d97706; --danger:#d14343; --shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05);
+  --radius:12px; --col-w:300px;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#16171a; --panel:#1f2024; --panel2:#2a2b30; --line:#33353b; --text:#ececee; --muted:#9a9ca3; --accent:#8b94ff; --accent-soft:#2b2e4a;
+  --done:#3fc28f; --warn:#f0a43a; --danger:#f06a6a; --shadow:0 1px 2px rgba(0,0,0,.4),0 2px 10px rgba(0,0,0,.25);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent)}
+.hidden{display:none!important}
+#app{display:flex;flex-direction:column;height:100dvh;padding-top:var(--safe-t)}
+
+/* header */
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+.icon-btn{border:0;background:transparent;border-radius:10px;min-width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;color:var(--text)}
+.icon-btn:hover{background:var(--panel2)}
+.proj-btn{border:0;background:transparent;font-weight:650;font-size:17px;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;min-width:0;max-width:46vw}
+.proj-btn span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.proj-btn:hover{background:var(--panel2)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.spacer{flex:1}
+.save-ind{font-size:12px;color:var(--muted);white-space:nowrap;border:0;background:transparent;padding:6px;border-radius:8px}
+.save-ind:hover{background:var(--panel2)}
+.save-ind.err{color:var(--danger)}
+#search{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:7px 10px;width:180px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:7px 12px;font-weight:550}
+.btn:hover{background:var(--panel2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--danger)}
+.btn.small{padding:4px 9px;font-size:13px}
+
+/* subbar */
+.subbar{display:flex;align-items:center;gap:10px;padding:8px 12px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;background:var(--panel2);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;padding:5px 11px;border-radius:8px;font-size:14px;font-weight:550;color:var(--muted)}
+.seg button.on{background:var(--panel);color:var(--text);box-shadow:var(--shadow)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.chips::-webkit-scrollbar{display:none}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 10px;font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
+.ms-strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.ms-pill{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:4px 10px;font-size:12.5px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.ms-pill .bar{width:54px}
+.ms-pill.achieved{border-color:var(--done);color:var(--done)}
+
+/* board */
+main{flex:1;min-height:0;position:relative}
+.board{display:flex;gap:12px;padding:12px;height:100%;overflow-x:auto;overflow-y:hidden;align-items:stretch;scroll-snap-type:x proximity}
+.col{flex:0 0 var(--col-w);display:flex;flex-direction:column;background:var(--panel2);border-radius:var(--radius);min-height:0;scroll-snap-align:start}
+.col-head{display:flex;align-items:center;gap:8px;padding:10px 10px 6px 12px;font-weight:650;font-size:14px}
+.col-head .count{color:var(--muted);font-weight:500}
+.col-body{flex:1;overflow-y:auto;padding:4px 8px 12px;display:flex;flex-direction:column;gap:8px;min-height:60px}
+.col.drop-target{outline:2px dashed var(--accent);outline-offset:-2px}
+.card{background:var(--panel);border-radius:10px;box-shadow:var(--shadow);padding:10px 11px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:1px solid transparent;position:relative;touch-action:manipulation}
+.card:hover{border-color:var(--line)}
+.card.dragging{opacity:.35}
+.card .cover{margin:-10px -11px 8px;border-radius:10px 10px 0 0;overflow:hidden;max-height:130px;background:var(--panel2)}
+.card .cover img,.card .cover video{width:100%;display:block;max-height:130px;object-fit:cover;pointer-events:none}
+.card .ttl{font-weight:560;word-break:break-word}
+.card .done-ttl{text-decoration:line-through;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:7px;font-size:12px;color:var(--muted)}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--panel2);color:var(--text);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prio{font-weight:700}
+.prio.high{color:var(--danger)} .prio.med{color:var(--warn)} .prio.low{color:var(--muted)}
+.overdue{color:var(--danger);font-weight:600}
+.bar{height:5px;border-radius:3px;background:var(--line);overflow:hidden;flex:1;min-width:40px}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.bar.full>i{background:var(--done)}
+.ghost{position:fixed;left:0;top:0;z-index:100;pointer-events:none;box-shadow:0 12px 30px rgba(0,0,0,.25);transform-origin:center;opacity:.96}
+.quick-add{display:flex;flex-direction:column;gap:6px}
+.quick-add textarea{width:100%;border:1px solid var(--accent);border-radius:10px;padding:8px 10px;resize:none;background:var(--panel)}
+.add-btn{border:0;background:transparent;color:var(--muted);text-align:left;padding:7px 8px;border-radius:8px;font-size:14px}
+.add-btn:hover{background:var(--panel);color:var(--text)}
+.empty{color:var(--muted);text-align:center;padding:40px 20px}
+
+/* outline & milestones views */
+.page{height:100%;overflow-y:auto;padding:16px 16px 80px;max-width:900px;margin:0 auto}
+.page h2{margin:4px 0 14px;font-size:20px}
+.tree-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer;min-height:38px}
+.tree-row:hover{background:var(--panel2)}
+.tree-row .caret{width:22px;text-align:center;color:var(--muted);border:0;background:transparent;padding:0}
+.tree-row .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree-row.epic{font-weight:650}
+.tree-children{margin-left:22px;border-left:1px solid var(--line);padding-left:6px}
+.status-pill{font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--panel2);color:var(--muted);white-space:nowrap}
+.status-pill.done{background:color-mix(in srgb,var(--done) 18%,transparent);color:var(--done)}
+.status-pill.doing{background:var(--accent-soft);color:var(--accent)}
+.ms-card{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;margin-bottom:12px;cursor:pointer}
+.ms-card h3{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
+.ms-card .row{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:var(--muted)}
+.badge{font-size:11.5px;padding:2px 8px;border-radius:999px;font-weight:600}
+.badge.ok{background:color-mix(in srgb,var(--done) 18%,transparent);color:var(--done)}
+.remaining{margin:10px 0 0;padding-left:18px;font-size:13.5px;color:var(--muted)}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(330px,88vw);background:var(--panel);z-index:41;display:flex;flex-direction:column;padding:calc(14px + var(--safe-t)) 12px calc(12px + var(--safe-b));box-shadow:4px 0 20px rgba(0,0,0,.15)}
+.drawer h3{margin:4px 6px 10px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.drawer .list{flex:1;overflow-y:auto}
+.proj-item{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:10px;cursor:pointer}
+.proj-item:hover{background:var(--panel2)}
+.proj-item.on{background:var(--accent-soft)}
+.proj-item .top{display:flex;align-items:center;gap:8px;font-weight:600}
+.proj-item .sub{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+
+/* menu */
+.menu{position:fixed;z-index:42;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px;min-width:250px;max-width:92vw}
+.menu .mi{display:block;width:100%;text-align:left;border:0;background:transparent;padding:9px 12px;border-radius:8px}
+.menu .mi:hover{background:var(--panel2)}
+.menu .mi:disabled{opacity:.45;cursor:default;background:transparent}
+.menu .note{font-size:12px;color:var(--muted);padding:6px 12px 8px;line-height:1.35}
+.menu hr{border:0;border-top:1px solid var(--line);margin:5px 0}
+
+/* modal */
+.modal-wrap{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.4);padding:20px}
+.modal{background:var(--panel);border-radius:16px;width:min(760px,100%);max-height:calc(100dvh - 40px);display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}
+.modal-head{display:flex;align-items:center;gap:6px;padding:10px 10px 6px 14px;border-bottom:1px solid var(--line)}
+.crumbs{flex:1;min-width:0;display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted);overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.crumbs button{border:0;background:transparent;color:var(--muted);padding:3px 5px;border-radius:6px;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.crumbs button:hover{background:var(--panel2);color:var(--text)}
+.modal-body{overflow-y:auto;padding:14px 18px 24px}
+.type-label{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:650}
+.title-input{width:100%;border:0;background:transparent;font-size:22px;font-weight:680;padding:4px 0 8px;outline:none;resize:none;overflow:hidden}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:6px 0 4px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:550}
+.field select,.field input{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:7px 9px;min-height:36px}
+.swatches{display:flex;gap:6px;flex-wrap:wrap;padding-top:4px}
+.swatch{width:24px;height:24px;border-radius:50%;border:2px solid transparent;padding:0}
+.swatch.on{border-color:var(--text)}
+.section{margin-top:22px}
+.section-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.section-head h4{margin:0;font-size:14px;flex:1}
+.child-row{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:9px;border:1px solid var(--line);margin-bottom:6px;background:var(--bg)}
+.child-row .name{flex:1;min-width:0;cursor:pointer;word-break:break-word}
+.child-row input[type=checkbox]{width:19px;height:19px;accent-color:var(--done);flex:none}
+.child-row .name.done{text-decoration:line-through;color:var(--muted)}
+.inline-add{display:flex;gap:8px}
+.inline-add input{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:7px 10px;min-width:0}
+.notes-edit{width:100%;min-height:140px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;resize:vertical;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.md{border:1px solid var(--line);border-radius:10px;padding:4px 14px;min-height:60px;background:var(--bg);overflow-wrap:anywhere}
+.md:empty::before{content:"No notes yet.";color:var(--muted);display:block;padding:10px 0}
+.md pre{background:var(--panel2);padding:10px;border-radius:8px;overflow-x:auto}
+.md code{background:var(--panel2);padding:1px 5px;border-radius:5px;font-size:.92em}
+.md pre code{background:none;padding:0}
+.md h1,.md h2,.md h3{margin:.8em 0 .4em;line-height:1.25}
+.md h1{font-size:1.3em}.md h2{font-size:1.15em}.md h3{font-size:1.02em}
+.md ul,.md ol{padding-left:22px}
+.md blockquote{margin:8px 0;padding-left:12px;border-left:3px solid var(--line);color:var(--muted)}
+.link-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;background:var(--bg)}
+.link-row a{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none;font-weight:550}
+.link-row .u{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.link-form{display:grid;grid-template-columns:1fr 2fr auto;gap:8px}
+.link-form input{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:7px 10px;min-width:0}
+.att-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.att{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--panel2);border:1px solid var(--line);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.att img,.att video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.att .nm{position:absolute;left:0;right:0;bottom:0;font-size:11px;padding:3px 6px;background:linear-gradient(transparent,rgba(0,0,0,.65));color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.att .kind{position:absolute;top:5px;left:5px;font-size:10.5px;background:rgba(0,0,0,.6);color:#fff;border-radius:5px;padding:1px 5px}
+.att .file-ic{font-size:30px}
+.dropzone{border:2px dashed var(--line);border-radius:12px;padding:12px;text-align:center;color:var(--muted);font-size:13px;margin-top:8px}
+.dropzone.over{border-color:var(--accent);background:var(--accent-soft)}
+.foot{display:flex;align-items:center;gap:10px;margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);flex-wrap:wrap}
+.check-list{max-height:none}
+.check-group{margin:10px 0}
+.check-group .gh{font-weight:650;font-size:13.5px;display:flex;align-items:center;gap:8px;padding:4px 0}
+.check-item{display:flex;align-items:center;gap:9px;padding:5px 4px 5px 22px;font-size:14px}
+.check-item input,.check-group .gh input{width:18px;height:18px;accent-color:var(--accent)}
+
+/* lightbox */
+.lightbox{position:fixed;inset:0;z-index:60;background:rgba(10,10,12,.94);display:flex;flex-direction:column;color:#fff}
+.lb-bar{display:flex;align-items:center;gap:6px;padding:calc(8px + var(--safe-t)) 10px 8px}
+.lb-bar .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;opacity:.85}
+.lb-bar button{border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:9px;padding:7px 11px;font-size:14px}
+.lb-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;padding:8px}
+.lb-stage img,.lb-stage video{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);border:0;background:rgba(255,255,255,.14);color:#fff;width:42px;height:42px;border-radius:50%;font-size:20px}
+.lb-nav.prev{left:10px}.lb-nav.next{right:10px}
+
+/* sketch */
+.sketch{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;flex-direction:column}
+.sk-bar{display:flex;align-items:center;gap:6px;padding:calc(8px + var(--safe-t)) 10px 8px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.sk-bar .sep{width:1px;height:26px;background:var(--line);margin:0 4px}
+.sk-col{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);padding:0}
+.sk-col.on{border-color:var(--text);transform:scale(1.1)}
+.sk-tool{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:5px 10px;font-size:13.5px}
+.sk-tool.on{background:var(--accent-soft);border-color:var(--accent)}
+.sk-stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:10px;background:var(--panel2)}
+.sk-canvases{position:relative;box-shadow:var(--shadow);border-radius:4px;overflow:hidden}
+.sk-canvases canvas{position:absolute;left:0;top:0;touch-action:none}
+.sk-canvases canvas.draw{cursor:crosshair}
+
+.toast-wrap{position:fixed;left:50%;bottom:calc(20px + var(--safe-b));transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:tin .2s ease-out;max-width:90vw}
+@keyframes tin{from{transform:translateY(10px);opacity:0}}
+.blocker{position:fixed;inset:0;z-index:95;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+.blocker .box{max-width:420px;text-align:center}
+.blocker .box p{color:var(--muted)}
+.blocker .box .btns{display:flex;flex-direction:column;gap:10px;margin-top:20px}
+
+@media (max-width:700px){
+  :root{--col-w:86vw}
+  .board{scroll-snap-type:x mandatory;padding:10px;gap:10px}
+  #search{width:100%;order:10}
+  .hide-sm{display:none!important}
+  .modal-wrap{padding:0}
+  .modal{border-radius:0;width:100%;height:100dvh;max-height:100dvh;padding-top:var(--safe-t)}
+  .modal-body{padding-bottom:calc(30px + var(--safe-b))}
+  .link-form{grid-template-columns:1fr}
+  .title-input{font-size:20px}
+  .subbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:8px}
+  .subbar::-webkit-scrollbar{display:none}
+  .subbar>*{flex:none}
+  .chips,.ms-strip{overflow:visible;max-width:none}
+}
+@media (min-width:701px){ .show-sm{display:none!important} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button class="icon-btn" id="btnDrawer" title="Projects">☰</button>
+    <button class="proj-btn" id="btnProj"><span class="dot" id="projDot"></span><span class="t" id="projName">—</span></button>
+    <div class="spacer"></div>
+    <button class="save-ind" id="saveInd"></button>
+    <input id="search" class="hide-sm" type="search" placeholder="Search…">
+    <button class="icon-btn show-sm" id="btnSearchSm" title="Search">🔍</button>
+    <button class="btn primary" id="btnNew" title="New">＋ <span class="hide-sm">New</span></button>
+    <button class="icon-btn" id="btnMenu" title="Menu">⋯</button>
+  </header>
+  <div class="subbar" id="subbar"></div>
+  <main id="main"></main>
+</div>
+<div class="toast-wrap" id="toasts"></div>
+<input type="file" id="fileInput" multiple accept="image/*,video/*,.gif,.pdf,.txt,.md,.json,.zip,.svg,.fig,.sketch" class="hidden">
+<input type="file" id="importInput" accept=".json,application/json" class="hidden">
+
+<script>
+"use strict";
+/* ============================================================
+   Project Tracker — single-file app
+   Storage: desktop Chrome/Edge can save into a folder you choose
+   (e.g. inside Google Drive). Otherwise data lives in this browser,
+   with Export/Import backup files to move it around.
+   ============================================================ */
+
+const DATA_FILE = 'tracker-data.json';
+const ATT_DIR = 'attachments';
+const STATUSES = [
+  {id:'backlog', label:'Backlog'},
+  {id:'todo',    label:'To do'},
+  {id:'doing',   label:'In progress'},
+  {id:'done',    label:'Done'},
+];
+const PRIORITIES = [{id:'none',label:'None'},{id:'low',label:'Low'},{id:'med',label:'Medium'},{id:'high',label:'High'}];
+const COLORS = ['#4f5bd5','#0ea5e9','#10b981','#f59e0b','#ef4444','#ec4899','#8b5cf6','#14b8a6','#84cc16','#64748b'];
+const TYPE_LABEL = {project:'Project', epic:'Epic', task:'Task', subtask:'Subtask'};
+const CHILD_TYPE = {project:'epic', epic:'task', task:'subtask'};
+
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const now = () => new Date().toISOString();
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isTouch = () => matchMedia('(pointer:coarse)').matches;
+
+let state = null;
+const ui = { view:'board', level:'task', epicFilter:'all', search:'', collapsed:new Set(), modalStack:[], lightbox:null };
+
+/* ---------------- IndexedDB ---------------- */
+let dbp = null;
+function db(){
+  if(!dbp) dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('project-tracker', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('blobs'); };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  return dbp;
+}
+async function idb(store, mode, fn){
+  const d = await db();
+  return new Promise((res, rej) => {
+    const tx = d.transaction(store, mode);
+    const req = fn(tx.objectStore(store));
+    tx.oncomplete = () => res(req && req.result);
+    tx.onerror = () => rej(tx.error);
+    tx.onabort = () => rej(tx.error);
+  });
+}
+const idbGet = (s,k) => idb(s,'readonly', st => st.get(k));
+const idbSet = (s,k,v) => idb(s,'readwrite', st => st.put(v,k));
+const idbDel = (s,k) => idb(s,'readwrite', st => st.delete(k));
+
+/* ---------------- Local storage (this device) ---------------- */
+const Local = {
+  load: () => idbGet('kv','state'),
+  save: s => idbSet('kv','state', s),
+  put: (n,b) => idbSet('blobs', n, b),
+  get: n => idbGet('blobs', n),
+  del: n => idbDel('blobs', n),
+};
+/* per-device preferences (not synced) */
+const prefs = (() => { try { return JSON.parse(localStorage.getItem('pt-prefs')) || {}; } catch { return {}; } })();
+function savePrefs(){ try { localStorage.setItem('pt-prefs', JSON.stringify(prefs)); } catch {} }
+
+/* ---------------- GitHub sync ---------------- */
+let sync = null;          // {owner, repo, branch, token, lastSha, remoteHash, up:[], del:[]}
+const syncOn = () => !!(sync && sync.token);
+const saveSyncCfg = () => idbSet('kv', 'sync', sync).catch(() => {});
+
+const b64enc = bytes => { let s = ''; for(let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
+const b64utf8 = str => b64enc(new TextEncoder().encode(str));
+const blobB64 = async b => b64enc(new Uint8Array(await b.arrayBuffer()));
+const decUtf8 = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g,'')), c => c.charCodeAt(0)));
+function hashStr(s){ let h = 0x811c9dc5; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16) + ':' + s.length; }
+const sortObj = o => Object.fromEntries(Object.entries(o || {}).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0));
+const payloadJson = s => JSON.stringify({ app:'project-tracker', version:1, items:sortObj(s.items), milestones:sortObj(s.milestones), deleted:sortObj(s.deleted) }, null, 1);
+
+class GhError extends Error { constructor(status, msg){ super(msg); this.status = status; } }
+async function gh(path, {method='GET', body, raw=false, cfg=sync} = {}){
+  const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}${path}`;
+  let r;
+  try {
+    r = await fetch(url, { method, cache:'no-store', body: body ? JSON.stringify(body) : undefined, headers:{
+      Authorization:'Bearer ' + cfg.token, 'X-GitHub-Api-Version':'2022-11-28',
+      Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json',
+      ...(body ? {'Content-Type':'application/json'} : {}) } });
+  } catch(e){ throw new GhError(0, 'Offline or GitHub unreachable'); }
+  if(r.status === 404 && method === 'GET') return null;
+  if(!r.ok){ let m = r.statusText; try { m = (await r.json()).message || m; } catch {} throw new GhError(r.status, m); }
+  if(raw) return r.blob();
+  return r.status === 204 ? {} : r.json();
+}
+const cpath = p => '/contents/' + p.split('/').map(encodeURIComponent).join('/');
+const refQ = (cfg=sync) => cfg.branch ? '?ref=' + encodeURIComponent(cfg.branch) : '';
+const withBranch = o => sync.branch ? {...o, branch:sync.branch} : o;
+const deviceName = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'phone' : 'desktop';
+
+async function pullRemote(cfg=sync){
+  const meta = await gh(cpath(DATA_FILE) + refQ(cfg), {cfg});
+  if(!meta) return {exists:false};
+  if(meta.sha === cfg.lastSha) return {exists:true, changed:false};
+  const text = (meta.content && meta.encoding === 'base64') ? decUtf8(meta.content) : await (await gh(cpath(DATA_FILE) + refQ(cfg), {raw:true, cfg})).text();
+  return {exists:true, changed:true, sha:meta.sha, data:migrate(JSON.parse(text))};
+}
+
+/* merge remote data into local state in place; newest edit per item wins, deletions are kept as tombstones */
+function mergeRemote(remote){
+  const changed = new Set();
+  state.deleted ??= {};
+  for(const [id, t] of Object.entries(remote.deleted || {})) if(!state.deleted[id] || state.deleted[id] < t) state.deleted[id] = t;
+  const mergeMap = (loc, rem) => {
+    for(const [id, r] of Object.entries(rem || {})){
+      const l = loc[id];
+      if(!l || (r.updatedAt || '') > (l.updatedAt || '')){ loc[id] = r; changed.add(id); }
+    }
+    for(const id of Object.keys(loc)) if(state.deleted[id]){ delete loc[id]; changed.add(id); }
+  };
+  mergeMap(state.items, remote.items); mergeMap(state.milestones, remote.milestones);
+  migrate(state); recomputeMilestones(false);
+  return changed;
+}
+let renderDeferred = false;
+function afterRemoteMerge(changed){
+  if(!changed.size) return;
+  if(drag?.active){ renderDeferred = true; return; }
+  render();
+  const open = ui.modalStack[ui.modalStack.length - 1];
+  if(open && changed.has(open)) renderDetail();
+}
+
+let syncBusy = false, syncAgain = false, syncStatus = 'saved', syncErr = '';
+async function syncNow(){
+  if(!syncOn()) return;
+  if(syncBusy){ syncAgain = true; return; }
+  syncBusy = true; clearTimeout(pushT); setSyncInd('syncing');
+  try {
+    await flushLocal();
+    // 1. upload new attachments
+    while(sync.up.length){
+      const n = sync.up[0]; const b = await Local.get(n);
+      if(b){
+        try { await gh(cpath(ATT_DIR + '/' + n), {method:'PUT', body:withBranch({message:'Add ' + n + ' (' + deviceName() + ')', content:await blobB64(b)})}); }
+        catch(e){ if(e.status !== 422) throw e; }   // 422 = file already there
+      }
+      sync.up.shift(); await saveSyncCfg();
+    }
+    // 2. remove deleted attachments
+    while(sync.del.length){
+      const n = sync.del[0];
+      const meta = await gh(cpath(ATT_DIR + '/' + n) + refQ());
+      if(meta?.sha){ try { await gh(cpath(ATT_DIR + '/' + n), {method:'DELETE', body:withBranch({message:'Remove ' + n, sha:meta.sha})}); } catch(e){ if(![404,409,422].includes(e.status)) throw e; } }
+      sync.del.shift(); await saveSyncCfg();
+    }
+    // 3. pull, merge, push (retry if another device committed in between)
+    for(let attempt = 0; attempt < 4; attempt++){
+      const p = await pullRemote();
+      if(!p.exists){ sync.lastSha = null; sync.remoteHash = null; }
+      if(p.changed){
+        const ch = mergeRemote(p.data);
+        sync.lastSha = p.sha; sync.remoteHash = hashStr(payloadJson(p.data));
+        await Local.save(state); await saveSyncCfg(); afterRemoteMerge(ch);
+      }
+      const body = payloadJson(state); const h = hashStr(body);
+      if(p.exists && h === sync.remoteHash) break;
+      try {
+        const res = await gh(cpath(DATA_FILE), {method:'PUT', body:withBranch({message:'Update tracker (' + deviceName() + ')', content:b64utf8(body), ...(sync.lastSha ? {sha:sync.lastSha} : {})})});
+        sync.lastSha = res.content.sha; sync.remoteHash = h; await saveSyncCfg();
+        break;
+      } catch(e){
+        if(e.status === 409 || e.status === 422){ sync.lastSha = null; continue; }   // remote moved; pull again and merge
+        throw e;
+      }
+    }
+    setSyncInd('ok');
+  } catch(e){
+    console.warn(e);
+    if(e.status === 0) setSyncInd('offline');
+    else { setSyncInd('error', e.message); if(e.status === 401 || e.status === 403) toast('GitHub refused the token: ' + e.message + '. Check it in Sync settings.'); }
+  }
+  syncBusy = false;
+  if(syncAgain){ syncAgain = false; setTimeout(syncNow, 300); }
+}
+
+/* blob URL cache for attachments */
+const urlCache = new Map();
+async function getBlob(a){
+  const n = attFile(a);
+  let b = await Local.get(n).catch(() => null);
+  if(!b && syncOn()){
+    try { b = await gh(cpath(ATT_DIR + '/' + n) + refQ(), {raw:true}); if(b) await Local.put(n, b); } catch(e){ console.warn(e); }
+  }
+  return b ? new Blob([b], {type:a.mime}) : null;
+}
+async function attUrl(a){
+  const n = attFile(a);
+  if(urlCache.has(n)) return urlCache.get(n);
+  const b = await getBlob(a); if(!b) return null;
+  const u = URL.createObjectURL(b); urlCache.set(n, u); return u;
+}
+function clearUrlCache(){ for(const u of urlCache.values()) URL.revokeObjectURL(u); urlCache.clear(); }
+const attFile = a => a.id + (a.ext ? '.' + a.ext : '');
+
+/* ---------------- Saving ---------------- */
+let localT = null, pushT = null;
+const SYNC_LABEL = { saved:'Saved on this device', saving:'Saving…', pending:'Changes pending', syncing:'Syncing…', ok:'Synced', offline:'Offline, will sync', error:'Sync error' };
+const SYNC_ICON = { saved:'✓', saving:'…', pending:'☁', syncing:'⟳', ok:'☁', offline:'⚠', error:'⚠' };
+function setSyncInd(s, err=''){
+  syncStatus = s; syncErr = err;
+  const el = $('#saveInd'); if(!el) return;
+  el.innerHTML = `<span>${SYNC_ICON[s]}</span><span class="hide-sm"> ${SYNC_LABEL[s]}</span>`;
+  el.title = SYNC_LABEL[s] + (err ? ': ' + err : '') + (syncOn() ? ' (tap to sync now)' : '');
+  el.classList.toggle('err', s === 'error' || s === 'offline');
+}
+function persist(){
+  savePrefs();
+  setSyncInd(syncOn() ? 'pending' : 'saving');
+  clearTimeout(localT); localT = setTimeout(flushLocal, 300);
+  if(syncOn()){ clearTimeout(pushT); pushT = setTimeout(syncNow, 2500); }
+}
+async function flushLocal(){
+  clearTimeout(localT);
+  try { await Local.save(state); if(!syncOn()) setSyncInd('saved'); }
+  catch(e){ console.error(e); setSyncInd('error', 'Could not save on this device'); }
+}
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'hidden'){ flushLocal(); if(syncOn() && syncStatus === 'pending') syncNow(); }
+  else if(syncOn()) syncNow();
+});
+setInterval(() => { if(syncOn() && document.visibilityState === 'visible' && !syncBusy) syncNow(); }, 60000);
+window.addEventListener('online', () => syncOn() && syncNow());
+window.addEventListener('beforeunload', e => {
+  flushLocal();
+  if(syncOn() && (syncStatus === 'pending' || syncStatus === 'syncing' || sync.up.length)){ syncNow(); e.preventDefault(); e.returnValue = ''; }
+});
+
+/* ---------------- Model helpers ---------------- */
+function blankState(){ return { version:1, items:{}, milestones:{}, deleted:{} }; }
+function mkItem(type, parentId, title, extra={}){
+  const sibs = parentId ? children(parentId) : projects();
+  const it = { id:uid(), type, parentId, title, status: type === 'project' ? 'doing' : 'todo', priority:'none', due:'',
+    color: (type==='project'||type==='epic') ? COLORS[(sibs.length) % COLORS.length] : null,
+    notes:'', links:[], attachments:[], order: (sibs.reduce((m,s)=>Math.max(m,s.order||0),0) + 1000),
+    createdAt:now(), updatedAt:now(), doneAt:null, ...extra };
+  if(it.status === 'done') it.doneAt = now();
+  state.items[it.id] = it; return it;
+}
+const item = id => state.items[id];
+const byOrder = (a,b) => (a.order||0) - (b.order||0);
+const projects = () => Object.values(state.items).filter(i => i.type === 'project').sort(byOrder);
+const children = (id, type) => Object.values(state.items).filter(i => i.parentId === id && (!type || i.type === type)).sort(byOrder);
+function projectOf(it){ while(it && it.type !== 'project') it = item(it.parentId); return it; }
+function epicOf(it){ while(it && it.type !== 'epic'){ if(it.type==='project') return null; it = item(it.parentId); } return it || null; }
+function ancestors(it){ const a = []; let p = item(it.parentId); while(p){ a.unshift(p); p = item(p.parentId); } return a; }
+function descendants(id){ const out = []; for(const c of children(id)){ out.push(c, ...descendants(c.id)); } return out; }
+const tasksOfProject = pid => Object.values(state.items).filter(i => i.type === 'task' && projectOf(i)?.id === pid);
+const tasksOfEpic = eid => children(eid, 'task');
+const epicsOf = pid => children(pid, 'epic');
+const prog = list => ({ done: list.filter(t => t.status === 'done').length, total: list.length });
+const curProject = () => item(prefs.cur) || projects()[0] || null;
+
+function setStatus(it, status){
+  if(it.status === status) return;
+  it.status = status; it.doneAt = status === 'done' ? now() : null; touch(it);
+}
+function touch(it){ it.updatedAt = now(); }
+
+function milestoneTasks(m){
+  const ids = new Set(m.taskIds || []);
+  for(const e of (m.epicIds || [])) for(const t of tasksOfEpic(e)) ids.add(t.id);
+  return [...ids].map(item).filter(Boolean);
+}
+function recomputeMilestones(announce=true){
+  for(const m of Object.values(state.milestones)){
+    const p = prog(milestoneTasks(m));
+    const hit = p.total > 0 && p.done === p.total;
+    if(hit && !m.achievedAt){ m.achievedAt = now(); m.updatedAt = now(); if(announce) toast('🏁 Milestone reached: ' + m.title); }
+    else if(!hit && m.achievedAt){ m.achievedAt = null; m.updatedAt = now(); }
+  }
+}
+async function deleteItem(id){
+  const it = item(id); if(!it) return;
+  state.deleted ??= {};
+  const all = [it, ...descendants(id)];
+  for(const x of all){
+    for(const a of x.attachments || []) await removeAttachmentBlob(a);
+    delete state.items[x.id]; state.deleted[x.id] = now();
+  }
+  const ids = new Set(all.map(x => x.id));
+  for(const m of Object.values(state.milestones)){
+    if(ids.has(m.projectId)){ delete state.milestones[m.id]; state.deleted[m.id] = now(); continue; }
+    const before = (m.taskIds||[]).length + (m.epicIds||[]).length;
+    m.taskIds = (m.taskIds||[]).filter(x => !ids.has(x));
+    m.epicIds = (m.epicIds||[]).filter(x => !ids.has(x));
+    if(m.taskIds.length + m.epicIds.length !== before) m.updatedAt = now();
+  }
+  if(ids.has(prefs.cur)) prefs.cur = projects()[0]?.id || null;
+  recomputeMilestones(false);
+}
+async function removeAttachmentBlob(a){
+  const n = attFile(a);
+  if(urlCache.has(n)){ URL.revokeObjectURL(urlCache.get(n)); urlCache.delete(n); }
+  await Local.del(n).catch(() => {});
+  if(syncOn()){ sync.up = sync.up.filter(x => x !== n); sync.del.push(n); saveSyncCfg(); }
+}
+
+/* ---------------- Attachments ---------------- */
+function kindOf(mime, name){
+  if(/^image\/gif/.test(mime) || /\.gif$/i.test(name)) return 'gif';
+  if(/^image\//.test(mime)) return 'image';
+  if(/^video\//.test(mime)) return 'video';
+  return 'file';
+}
+async function addFiles(it, files){
+  let n = 0;
+  for(const f of files){
+    if(!f) continue;
+    const name = f.name || ('pasted-' + new Date().toISOString().slice(0,19).replace(/[:T]/g,'-') + '.' + (f.type.split('/')[1] || 'bin'));
+    const ext = (name.match(/\.([a-z0-9]{1,8})$/i) || [,''])[1].toLowerCase();
+    const a = { id:uid(), name, mime:f.type || 'application/octet-stream', size:f.size, ext, kind:kindOf(f.type, name), addedAt:now() };
+    try { await Local.put(attFile(a), f); } catch(e){ toast('Could not save ' + name + ': ' + e.message); continue; }
+    it.attachments.push(a); n++;
+    if(syncOn()){
+      if(f.size > 95e6) toast(name + ' is over GitHub\'s 100 MB limit, so it stays on this device only.');
+      else { sync.up.push(attFile(a)); saveSyncCfg(); if(f.size > 25e6) toast('Large file: syncing ' + name + ' may take a while.'); }
+    }
+  }
+  if(n){ touch(it); persist(); toast(n === 1 ? 'Attachment added' : n + ' attachments added'); }
+  return n;
+}
+
+/* ---------------- Markdown (small, safe) ---------------- */
+function md(src){
+  if(!src.trim()) return '';
+  const blocks = []; let s = String(src).replace(/\r/g,'');
+  s = s.replace(/```[^\n]*\n([\s\S]*?)```/g, (_, code) => { blocks.push('<pre><code>' + esc(code) + '</code></pre>'); return '\u0000' + (blocks.length-1) + '\u0000'; });
+  const inline = t => {
+    t = esc(t);
+    const codes = [];
+    t = t.replace(/`([^`]+)`/g, (_, c) => { codes.push('<code>' + c + '</code>'); return '\u0001' + (codes.length-1) + '\u0001'; });
+    t = t.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    t = t.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+    t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>').replace(/~~([^~]+)~~/g, '<del>$1</del>');
+    return t.replace(/\u0001(\d+)\u0001/g, (_, i) => codes[i]);
+  };
+  const lines = s.split('\n'); let out = '', list = null, para = [];
+  const endPara = () => { if(para.length){ out += '<p>' + para.map(inline).join('<br>') + '</p>'; para = []; } };
+  const endList = () => { if(list){ out += '</' + list + '>'; list = null; } };
+  for(const line of lines){
+    let m;
+    if(/^\u0000\d+\u0000$/.test(line.trim())){ endPara(); endList(); out += line.trim(); continue; }
+    if((m = line.match(/^(#{1,3})\s+(.*)/))){ endPara(); endList(); out += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`; continue; }
+    if((m = line.match(/^\s*[-*]\s+(\[( |x)\]\s+)?(.*)/i))){
+      endPara(); if(list !== 'ul'){ endList(); out += '<ul>'; list = 'ul'; }
+      const box = m[1] ? (m[2].toLowerCase()==='x' ? '☑ ' : '☐ ') : '';
+      out += '<li>' + box + inline(m[3]) + '</li>'; continue;
+    }
+    if((m = line.match(/^\s*\d+[.)]\s+(.*)/))){ endPara(); if(list !== 'ol'){ endList(); out += '<ol>'; list = 'ol'; } out += '<li>' + inline(m[1]) + '</li>'; continue; }
+    if((m = line.match(/^>\s?(.*)/))){ endPara(); endList(); out += '<blockquote>' + inline(m[1]) + '</blockquote>'; continue; }
+    if(!line.trim()){ endPara(); endList(); continue; }
+    endList(); para.push(line);
+  }
+  endPara(); endList();
+  return out.replace(/\u0000(\d+)\u0000/g, (_, i) => blocks[i]);
+}
+
+/* ---------------- Toasts ---------------- */
+function toast(msg){
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  $('#toasts').appendChild(t); setTimeout(() => t.remove(), 3200);
+}
+
+/* ---------------- Theme ---------------- */
+function applyTheme(){
+  const t = prefs.theme || 'auto';
+  const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
+
+/* ============================================================
+   RENDERING
+   ============================================================ */
+function render(){
+  applyTheme();
+  const p = curProject();
+  $('#projName').textContent = p ? p.title : 'No project';
+  $('#projDot').style.background = p?.color || 'var(--line)';
+  renderSubbar(); renderMain();
+}
+
+function renderSubbar(){
+  const p = curProject(); const sb = $('#subbar');
+  if(!p){ sb.innerHTML = ''; sb.classList.add('hidden'); return; }
+  sb.classList.remove('hidden');
+  const views = [['board','Board'],['outline','Outline'],['milestones','Milestones']];
+  let h = `<div class="seg">${views.map(([v,l]) => `<button data-view="${v}" class="${ui.view===v?'on':''}">${l}</button>`).join('')}</div>`;
+  if(ui.view === 'board'){
+    h += `<div class="seg"><button data-level="task" class="${ui.level==='task'?'on':''}">Tasks</button><button data-level="epic" class="${ui.level==='epic'?'on':''}">Epics</button></div>`;
+    if(ui.level === 'task'){
+      const eps = epicsOf(p.id);
+      h += `<div class="chips"><button class="chip ${ui.epicFilter==='all'?'on':''}" data-epic="all">All epics</button>` +
+        eps.map(e => `<button class="chip ${ui.epicFilter===e.id?'on':''}" data-epic="${e.id}"><span class="dot" style="background:${e.color}"></span>${esc(e.title)}</button>`).join('') +
+        (tasksOfProject(p.id).some(t => !epicOf(t)) ? `<button class="chip ${ui.epicFilter==='none'?'on':''}" data-epic="none">No epic</button>` : '') + `</div>`;
+    }
+    const ms = Object.values(state.milestones).filter(m => m.projectId === p.id).sort((a,b) => (a.due||'9').localeCompare(b.due||'9'));
+    if(ms.length){
+      h += `<div class="ms-strip">` + ms.map(m => { const pr = prog(milestoneTasks(m)); const pct = pr.total ? pr.done/pr.total*100 : 0;
+        return `<button class="ms-pill ${m.achievedAt?'achieved':''}" data-ms="${m.id}" title="${esc(m.title)}">${m.achievedAt?'✓':'🏁'} ${esc(m.title)} <span class="bar ${pct===100?'full':''}"><i style="width:${pct}%"></i></span> ${pr.done}/${pr.total}</button>`; }).join('') + `</div>`;
+    }
+  }
+  sb.innerHTML = h;
+}
+
+function matchesSearch(it){
+  const q = ui.search.trim().toLowerCase(); if(!q) return true;
+  const hay = (it.title + ' ' + it.notes + ' ' + children(it.id).map(c => c.title).join(' ')).toLowerCase();
+  return hay.includes(q);
+}
+
+function renderMain(){
+  const main = $('#main'); const p = curProject();
+  if(!p){ main.innerHTML = `<div class="empty"><h2>No projects yet</h2><p>Create your first project to get started.</p><button class="btn primary" data-act="new-project">＋ New project</button></div>`; return; }
+  if(ui.view === 'board') return renderBoard(main, p);
+  if(ui.view === 'outline') return renderOutline(main, p);
+  if(ui.view === 'milestones') return renderMilestones(main, p);
+}
+
+function boardItems(p){
+  if(ui.level === 'epic') return epicsOf(p.id).filter(matchesSearch);
+  let ts = tasksOfProject(p.id);
+  if(ui.epicFilter === 'none') ts = ts.filter(t => !epicOf(t));
+  else if(ui.epicFilter !== 'all') ts = ts.filter(t => epicOf(t)?.id === ui.epicFilter);
+  return ts.filter(matchesSearch);
+}
+
+function renderBoard(main, p){
+  const its = boardItems(p);
+  const scrollL = $('.board', main)?.scrollLeft || 0;
+  main.innerHTML = `<div class="board" id="board">` + STATUSES.map(s => {
+    const col = its.filter(i => i.status === s.id).sort(byOrder);
+    return `<section class="col" data-status="${s.id}">
+      <div class="col-head"><span>${s.label}</span><span class="count">${col.length}</span><span class="spacer"></span><button class="icon-btn" style="height:28px;min-width:28px;font-size:16px" data-act="quick-add" data-status="${s.id}" title="Add">＋</button></div>
+      <div class="col-body" data-status="${s.id}">${col.map(cardHtml).join('')}
+        <button class="add-btn" data-act="quick-add" data-status="${s.id}">＋ Add ${ui.level === 'epic' ? 'epic' : 'task'}</button></div>
+    </section>`;
+  }).join('') + `</div>`;
+  $('#board').scrollLeft = scrollL;
+  hydrateMedia(main);
+}
+
+function cardHtml(it){
+  const ep = it.type === 'task' ? epicOf(it) : null;
+  const subs = it.type === 'task' ? children(it.id, 'subtask') : [];
+  const sp = it.type === 'epic' ? prog(tasksOfEpic(it.id)) : prog(subs);
+  const cover = (it.attachments || []).find(a => a.kind !== 'file');
+  const overdue = it.due && it.status !== 'done' && it.due < new Date().toISOString().slice(0,10);
+  const pct = sp.total ? sp.done / sp.total * 100 : 0;
+  let meta = '';
+  if(ep) meta += `<span class="tag"><span class="dot" style="background:${ep.color}"></span>${esc(ep.title)}</span>`;
+  if(it.type === 'epic') meta += `<span class="dot" style="background:${it.color}"></span>`;
+  if(it.priority && it.priority !== 'none') meta += `<span class="prio ${it.priority}">${it.priority === 'high' ? '▲ High' : it.priority === 'med' ? '◆ Med' : '▽ Low'}</span>`;
+  if(it.due) meta += `<span class="${overdue ? 'overdue' : ''}">📅 ${fmtDate(it.due)}</span>`;
+  if(it.links?.length) meta += `<span title="Links">🔗 ${it.links.length}</span>`;
+  if(it.attachments?.length) meta += `<span title="Attachments">📎 ${it.attachments.length}</span>`;
+  if(it.notes?.trim()) meta += `<span title="Has notes">📝</span>`;
+  return `<article class="card" data-id="${it.id}">
+    ${cover ? `<div class="cover" data-media="${it.id}:${cover.id}"></div>` : ''}
+    <div class="ttl ${it.status === 'done' ? 'done-ttl' : ''}">${esc(it.title)}</div>
+    ${meta ? `<div class="meta">${meta}</div>` : ''}
+    ${sp.total ? `<div class="meta"><span class="bar ${pct===100?'full':''}"><i style="width:${pct}%"></i></span><span>${sp.done}/${sp.total} ${it.type === 'epic' ? 'tasks' : 'subtasks'}</span></div>` : ''}
+  </article>`;
+}
+function fmtDate(d){ const [y,m,dd] = d.split('-').map(Number); return new Date(y, m-1, dd).toLocaleDateString(undefined, {month:'short', day:'numeric'}); }
+
+/* load cover/thumbnail media asynchronously */
+async function hydrateMedia(root){
+  for(const el of $$('[data-media]', root)){
+    const [iid, aid] = el.dataset.media.split(':');
+    const a = item(iid)?.attachments.find(x => x.id === aid); if(!a) continue;
+    const u = await attUrl(a); if(!u){ el.innerHTML = '<span class="file-ic">⚠️</span>'; continue; }
+    if(a.kind === 'video') el.insertAdjacentHTML('afterbegin', `<video src="${u}#t=0.1" muted playsinline preload="metadata"></video>`);
+    else if(a.kind === 'file') el.insertAdjacentHTML('afterbegin', `<span class="file-ic">📄</span>`);
+    else el.insertAdjacentHTML('afterbegin', `<img src="${u}" alt="" draggable="false">`);
+  }
+}
+
+function renderOutline(main, p){
+  const pr = prog(tasksOfProject(p.id));
+  const row = (it, depth) => {
+    const kids = it.type === 'epic' ? tasksOfEpic(it.id) : it.type === 'task' ? children(it.id,'subtask') : [];
+    const open = !ui.collapsed.has(it.id);
+    const pp = it.type === 'epic' ? prog(kids) : prog(kids);
+    let h = `<div class="tree-row ${it.type}" data-open="${it.id}">
+      <button class="caret" data-toggle="${it.id}">${kids.length ? (open ? '▾' : '▸') : '·'}</button>
+      ${it.type === 'epic' ? `<span class="dot" style="background:${it.color}"></span>` : ''}
+      ${it.type === 'subtask' ? `<input type="checkbox" data-check="${it.id}" ${it.status==='done'?'checked':''}>` : ''}
+      <span class="name" style="${it.status==='done'?'text-decoration:line-through;color:var(--muted)':''}">${esc(it.title)}</span>
+      ${pp.total ? `<span class="meta" style="margin:0">${pp.done}/${pp.total}</span>` : ''}
+      ${it.type !== 'subtask' ? `<span class="status-pill ${it.status}">${STATUSES.find(s=>s.id===it.status)?.label}</span>` : ''}
+    </div>`;
+    if(kids.length && open){
+      h += `<div class="tree-children">` + kids.filter(k => matchesSearch(k) || it.type==='task').map(k => row(k, depth+1)).join('') +
+        (it.type !== 'task' ? '' : '') + `</div>`;
+    }
+    return h;
+  };
+  const loose = tasksOfProject(p.id).filter(t => !epicOf(t));
+  main.innerHTML = `<div class="page">
+    <h2 style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:${p.color};width:14px;height:14px"></span>${esc(p.title)}</h2>
+    <div class="meta" style="margin-bottom:16px"><span class="bar ${pr.total&&pr.done===pr.total?'full':''}" style="max-width:260px"><i style="width:${pr.total?pr.done/pr.total*100:0}%"></i></span><span>${pr.done}/${pr.total} tasks done</span>
+      <button class="btn small" data-open="${p.id}">Project details</button></div>
+    ${epicsOf(p.id).map(e => row(e, 0)).join('')}
+    ${loose.length ? `<div class="tree-row epic" style="cursor:default"><span class="caret">·</span><span class="name" style="color:var(--muted)">No epic</span></div><div class="tree-children">${loose.filter(matchesSearch).map(t => row(t,1)).join('')}</div>` : ''}
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn" data-act="new-epic">＋ Epic</button><button class="btn" data-act="new-task">＋ Task</button>
+    </div>
+  </div>`;
+}
+
+function renderMilestones(main, p){
+  const ms = Object.values(state.milestones).filter(m => m.projectId === p.id).sort((a,b) => (a.due||'9').localeCompare(b.due||'9'));
+  const today = new Date().toISOString().slice(0,10);
+  main.innerHTML = `<div class="page">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><h2 style="margin:0;flex:1">Milestones</h2><button class="btn primary" data-act="new-milestone">＋ Milestone</button></div>
+    ${ms.length ? '' : `<div class="empty">Milestones track a set of tasks or whole epics. When every included task is done, the milestone is reached automatically.</div>`}
+    ${ms.map(m => { const ts = milestoneTasks(m); const pr = prog(ts); const pct = pr.total ? pr.done/pr.total*100 : 0;
+      const rem = ts.filter(t => t.status !== 'done');
+      return `<div class="ms-card" data-ms="${m.id}">
+        <h3>${m.achievedAt ? '✅' : '🏁'} ${esc(m.title)} ${m.achievedAt ? `<span class="badge ok">Reached ${new Date(m.achievedAt).toLocaleDateString()}</span>` : ''}</h3>
+        <div class="row"><span class="bar ${pct===100?'full':''}"><i style="width:${pct}%"></i></span><span>${pr.done}/${pr.total} tasks</span>
+          ${m.due ? `<span class="${!m.achievedAt && m.due < today ? 'overdue' : ''}">📅 ${fmtDate(m.due)}</span>` : ''}</div>
+        ${rem.length && !m.achievedAt ? `<ul class="remaining">${rem.slice(0,5).map(t => `<li>${esc(t.title)}</li>`).join('')}${rem.length>5?`<li>…and ${rem.length-5} more</li>`:''}</ul>` : ''}
+        ${pr.total === 0 ? `<div class="row">No tasks included yet. Tap to choose tasks or epics.</div>` : ''}
+      </div>`; }).join('')}
+  </div>`;
+}
+
+/* ---------------- Main interactions ---------------- */
+$('#subbar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.view){ ui.view = b.dataset.view; render(); }
+  else if(b.dataset.level){ ui.level = b.dataset.level; render(); }
+  else if(b.dataset.epic){ ui.epicFilter = b.dataset.epic; render(); }
+  else if(b.dataset.ms){ openMilestone(b.dataset.ms); }
+});
+
+let lastDragEnd = 0;
+$('#main').addEventListener('click', e => {
+  const t = e.target;
+  const act = t.closest('[data-act]')?.dataset.act;
+  if(act === 'quick-add') return quickAdd(t.closest('[data-act]').dataset.status);
+  if(act === 'new-project') return newProject();
+  if(act === 'new-epic'){ const p = curProject(); const e2 = mkItem('epic', p.id, 'New epic'); persist(); render(); return openDetail(e2.id, true); }
+  if(act === 'new-task') return newTask();
+  if(act === 'new-milestone') return openMilestone(null);
+  const tg = t.closest('[data-toggle]');
+  if(tg){ const id = tg.dataset.toggle; ui.collapsed.has(id) ? ui.collapsed.delete(id) : ui.collapsed.add(id); renderMain(); return; }
+  const ck = t.closest('[data-check]');
+  if(ck){ setStatus(item(ck.dataset.check), ck.checked ? 'done' : 'todo'); recomputeMilestones(); persist(); render(); return; }
+  const ms = t.closest('[data-ms]'); if(ms) return openMilestone(ms.dataset.ms);
+  const op = t.closest('[data-open]'); if(op) return openDetail(op.dataset.open);
+  const card = t.closest('.card');
+  if(card && Date.now() - lastDragEnd > 350) openDetail(card.dataset.id);
+});
+
+function quickAdd(status){
+  const body = $(`.col-body[data-status="${status}"]`); if(!body) return;
+  $$('.quick-add').forEach(q => q.remove());
+  const wrap = document.createElement('div'); wrap.className = 'quick-add';
+  wrap.innerHTML = `<textarea rows="2" placeholder="${ui.level==='epic'?'Epic':'Task'} title… (Enter to add)"></textarea><div style="display:flex;gap:6px"><button class="btn primary small">Add</button><button class="btn small">Cancel</button></div>`;
+  body.prepend(wrap); body.scrollTop = 0;
+  const ta = $('textarea', wrap); ta.focus();
+  const commit = (keepOpen) => {
+    const title = ta.value.trim(); if(!title){ wrap.remove(); return; }
+    const p = curProject();
+    let parent = p.id;
+    if(ui.level === 'task' && ui.epicFilter !== 'all' && ui.epicFilter !== 'none') parent = ui.epicFilter;
+    const it = mkItem(ui.level === 'epic' ? 'epic' : 'task', parent, title, {status});
+    const top = Math.min(0, ...boardItems(p).filter(i => i.status === status && i.id !== it.id).map(i => i.order || 0));
+    it.order = top - 1000;
+    recomputeMilestones(); persist(); renderMain();
+    if(keepOpen) quickAdd(status);
+  };
+  ta.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); commit(true); } if(e.key === 'Escape') wrap.remove(); });
+  const [addB, cancelB] = $$('button', wrap);
+  addB.onclick = () => commit(false); cancelB.onclick = () => wrap.remove();
+}
+
+function newProject(){
+  const p = mkItem('project', null, 'New project');
+  prefs.cur = p.id; ui.epicFilter = 'all'; persist(); closeDrawer(); render(); openDetail(p.id, true);
+}
+function newTask(){
+  const p = curProject(); if(!p) return newProject();
+  if(ui.view === 'board' && ui.level === 'epic'){ const e = mkItem('epic', p.id, 'New epic'); persist(); render(); return openDetail(e.id, true); }
+  const parent = (ui.epicFilter !== 'all' && ui.epicFilter !== 'none') ? ui.epicFilter : p.id;
+  const t = mkItem('task', parent, 'New task'); recomputeMilestones(false); persist(); render(); openDetail(t.id, true);
+}
+$('#btnNew').onclick = () => curProject() ? newTask() : newProject();
+
+let searchT;
+$('#search').addEventListener('input', e => { clearTimeout(searchT); searchT = setTimeout(() => { ui.search = e.target.value; renderMain(); }, 120); });
+$('#btnSearchSm').onclick = () => {
+  const s = $('#search'); const showing = !s.classList.contains('hide-sm');
+  if(showing){ s.classList.add('hide-sm'); s.value = ''; ui.search = ''; renderMain(); }
+  else { s.classList.remove('hide-sm'); $('header').style.flexWrap = 'wrap'; s.focus(); }
+};
+
+/* ---------------- Drag & drop (mouse + touch) ---------------- */
+let drag = null;
+$('#main').addEventListener('pointerdown', e => {
+  const card = e.target.closest('.card'); if(!card || e.button > 0 || ui.view !== 'board') return;
+  drag = { card, id:card.dataset.id, sx:e.clientX, sy:e.clientY, x:e.clientX, y:e.clientY, active:false, pid:e.pointerId, touch:e.pointerType !== 'mouse' };
+  if(drag.touch) drag.timer = setTimeout(() => { if(drag && !drag.active) startDrag(); }, 300);
+});
+window.addEventListener('pointermove', e => {
+  if(!drag || e.pointerId !== drag.pid) return;
+  drag.x = e.clientX; drag.y = e.clientY;
+  if(!drag.active){
+    const d = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy);
+    if(drag.touch){ if(d > 10){ clearTimeout(drag.timer); drag = null; } return; }
+    if(d > 6) startDrag(); else return;
+  }
+  moveDrag();
+});
+window.addEventListener('pointerup', e => { if(!drag || e.pointerId !== drag.pid) return; clearTimeout(drag.timer); if(drag.active) endDrag(true); drag = null; });
+window.addEventListener('pointercancel', e => { if(!drag || e.pointerId !== drag.pid) return; clearTimeout(drag.timer); if(drag.active) endDrag(true); drag = null; });
+document.addEventListener('touchmove', e => { if(drag?.active) e.preventDefault(); }, {passive:false});
+document.addEventListener('contextmenu', e => { if(drag) e.preventDefault(); });
+
+function startDrag(){
+  const r = drag.card.getBoundingClientRect();
+  drag.active = true; drag.ox = drag.sx - r.left; drag.oy = drag.sy - r.top;
+  const g = drag.card.cloneNode(true); g.classList.add('ghost'); g.style.width = r.width + 'px';
+  document.body.appendChild(g); drag.ghost = g;
+  drag.card.classList.add('dragging');
+  navigator.vibrate?.(12);
+  moveDrag();
+  const loop = () => { if(!drag?.active) return; autoScroll(); drag.raf = requestAnimationFrame(loop); };
+  drag.raf = requestAnimationFrame(loop);
+}
+function moveDrag(){
+  const {x, y} = drag;
+  drag.ghost.style.transform = `translate(${x - drag.ox}px, ${y - drag.oy}px) rotate(2deg)`;
+  const el = document.elementFromPoint(x, y);
+  const col = el?.closest('.col'); if(!col) return;
+  const body = $('.col-body', col);
+  $$('.col').forEach(c => c.classList.toggle('drop-target', c === col));
+  const cards = $$('.card', body).filter(c => c !== drag.card);
+  const before = cards.find(c => { const r = c.getBoundingClientRect(); return y < r.top + r.height / 2; });
+  const addBtn = $('.add-btn', body);
+  if(before){ if(drag.card.nextSibling !== before) body.insertBefore(drag.card, before); }
+  else if(drag.card.nextSibling !== addBtn || drag.card.parentNode !== body) body.insertBefore(drag.card, addBtn);
+}
+function autoScroll(){
+  const board = $('#board'); if(!board) return;
+  const {x, y} = drag; const br = board.getBoundingClientRect(); const edge = 50;
+  if(x < br.left + edge) board.scrollLeft -= 12; else if(x > br.right - edge) board.scrollLeft += 12;
+  const body = document.elementFromPoint(x, y)?.closest('.col')?.querySelector('.col-body');
+  if(body){ const r = body.getBoundingClientRect(); if(y < r.top + edge) body.scrollTop -= 10; else if(y > r.bottom - edge) body.scrollTop += 10; }
+  moveDrag();
+}
+function endDrag(commit){
+  cancelAnimationFrame(drag.raf);
+  drag.ghost.remove(); drag.card.classList.remove('dragging'); $$('.col').forEach(c => c.classList.remove('drop-target'));
+  lastDragEnd = Date.now();
+  if(!commit) return renderMain();
+  const body = drag.card.parentNode; const status = body.dataset.status;
+  const it = item(drag.id);
+  const prev = drag.card.previousElementSibling?.closest('.card'), next = drag.card.nextElementSibling?.closest('.card');
+  const po = prev ? item(prev.dataset.id).order : null, no = next ? item(next.dataset.id).order : null;
+  it.order = po != null && no != null ? (po + no) / 2 : po != null ? po + 1000 : no != null ? no - 1000 : 0;
+  const was = it.status;
+  setStatus(it, status); touch(it);
+  if(was !== status) recomputeMilestones();
+  persist(); render();
+  if(renderDeferred){ renderDeferred = false; }
+}
+
+/* ---------------- Drawer ---------------- */
+function openDrawer(){
+  closeDrawer();
+  const scrim = document.createElement('div'); scrim.className = 'scrim'; scrim.id = 'scrim'; scrim.onclick = closeDrawer;
+  const d = document.createElement('div'); d.className = 'drawer'; d.id = 'drawer';
+  const ps = projects(); const cur = curProject();
+  const rowP = p => { const pr = prog(tasksOfProject(p.id)); const pct = pr.total ? pr.done/pr.total*100 : 0;
+    return `<div class="proj-item ${cur?.id===p.id?'on':''}" data-pid="${p.id}"><div class="top"><span class="dot" style="background:${p.color}"></span>${esc(p.title)}</div>
+      <div class="sub"><span class="bar ${pct===100?'full':''}"><i style="width:${pct}%"></i></span>${pr.done}/${pr.total} · ${epicsOf(p.id).length} epics</div></div>`; };
+  const active = ps.filter(p => p.status !== 'done'), done = ps.filter(p => p.status === 'done');
+  d.innerHTML = `<h3>Projects</h3><div class="list">${active.map(rowP).join('') || '<div class="empty" style="padding:20px">No projects</div>'}
+    ${done.length ? `<h3 style="margin-top:18px">Completed</h3>${done.map(rowP).join('')}` : ''}</div>
+    <button class="btn primary" id="drNew" style="margin-top:10px">＋ New project</button>
+    <div class="note" style="font-size:12px;color:var(--muted);margin-top:10px;padding:0 4px">${syncOn() ? 'Syncing with ' + esc(sync.owner + '/' + sync.repo) : 'Saved on this device only'}</div>`;
+  document.body.append(scrim, d);
+  d.addEventListener('click', e => { const pi = e.target.closest('[data-pid]'); if(pi){ prefs.cur = pi.dataset.pid; ui.epicFilter = 'all'; persist(); closeDrawer(); render(); } });
+  $('#drNew').onclick = newProject;
+}
+function closeDrawer(){ $('#scrim')?.remove(); $('#drawer')?.remove(); }
+$('#btnDrawer').onclick = openDrawer;
+$('#btnProj').onclick = () => { const p = curProject(); p ? openDetail(p.id) : newProject(); };
+
+/* ---------------- Menu ---------------- */
+function closeMenu(){ $('#menu')?.remove(); $('#menuScrim')?.remove(); }
+$('#btnMenu').onclick = () => {
+  closeMenu();
+  const s = document.createElement('div'); s.id = 'menuScrim'; s.style.cssText = 'position:fixed;inset:0;z-index:41'; s.onclick = closeMenu;
+  const m = document.createElement('div'); m.className = 'menu'; m.id = 'menu';
+  const r = $('#btnMenu').getBoundingClientRect();
+  m.style.top = (r.bottom + 6) + 'px'; m.style.right = Math.max(8, innerWidth - r.right) + 'px';
+  const theme = prefs.theme || 'auto';
+  m.innerHTML = `
+    <div class="note">${syncOn() ? `<b>Syncing</b> with ${esc(sync.owner)}/${esc(sync.repo)} · ${SYNC_LABEL[syncStatus]}` : '<b>Saved on this device only.</b> Turn on GitHub sync to share data across devices.'}</div>
+    ${syncOn() ? `<button class="mi" data-m="syncnow">⟳ Sync now</button>` : ''}
+    <button class="mi" data-m="sync">☁ ${syncOn() ? 'Sync settings…' : 'Set up GitHub sync…'}</button>
+    <hr>
+    <button class="mi" data-m="export">⬇ Export backup file</button>
+    <button class="mi" data-m="import">⬆ Import backup file…</button>
+    <hr>
+    <button class="mi" data-m="theme">🌓 Theme: ${theme[0].toUpperCase() + theme.slice(1)}</button>
+    <button class="mi" data-m="newproj">＋ New project</button>`;
+  document.body.append(s, m);
+  m.onclick = async e => {
+    const b = e.target.closest('[data-m]'); if(!b) return; const a = b.dataset.m; closeMenu();
+    if(a === 'sync') openSyncSettings();
+    if(a === 'syncnow') syncNow();
+    if(a === 'export') exportBackup();
+    if(a === 'import') $('#importInput').click();
+    if(a === 'theme'){ const order = ['auto','light','dark']; prefs.theme = order[(order.indexOf(theme)+1)%3]; savePrefs(); applyTheme(); toast('Theme: ' + prefs.theme); }
+    if(a === 'newproj') newProject();
+  };
+};
+
+/* ============================================================
+   DETAIL MODAL
+   ============================================================ */
+function openDetail(id, focusTitle=false){
+  closeDrawer();
+  if(ui.modalStack[ui.modalStack.length-1] !== id) ui.modalStack.push(id);
+  renderDetail(focusTitle);
+}
+function closeModal(){ ui.modalStack = []; $('#modal')?.remove(); render(); }
+function backModal(){ ui.modalStack.pop(); if(!ui.modalStack.length) return closeModal(); renderDetail(); }
+
+let notesEditing = false;
+function renderDetail(focusTitle=false){
+  const id = ui.modalStack[ui.modalStack.length-1]; const it = item(id);
+  if(!it){ return closeModal(); }
+  let wrap = $('#modal');
+  if(!wrap){
+    wrap = document.createElement('div'); wrap.className = 'modal-wrap'; wrap.id = 'modal';
+    wrap.addEventListener('mousedown', e => { if(e.target === wrap) wrap.dataset.downOnScrim = '1'; else delete wrap.dataset.downOnScrim; });
+    wrap.addEventListener('click', e => { if(e.target === wrap && wrap.dataset.downOnScrim) closeModal(); });
+    document.body.appendChild(wrap);
+    notesEditing = false;
+  }
+  const anc = ancestors(it);
+  const childType = CHILD_TYPE[it.type];
+  const kids = childType ? children(it.id, childType) : [];
+  const proj = projectOf(it);
+  const epicOptions = it.type === 'task' ? epicsOf(proj.id) : [];
+  const curEpic = it.type === 'task' ? epicOf(it) : null;
+  const showStatus = true;
+  const statusOpts = (it.type === 'project' ? [{id:'backlog',label:'Planned'},{id:'todo',label:'Not started'},{id:'doing',label:'Active'},{id:'done',label:'Completed'}] : STATUSES);
+
+  wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      ${ui.modalStack.length > 1 ? `<button class="icon-btn" data-d="back" title="Back">←</button>` : ''}
+      <div class="crumbs">${anc.map(a => `<button data-go="${a.id}">${esc(a.title)}</button><span>›</span>`).join('')}<span class="type-label">${TYPE_LABEL[it.type]}</span></div>
+      <button class="icon-btn" data-d="close" title="Close">✕</button>
+    </div>
+    <div class="modal-body" id="mbody">
+      <textarea class="title-input" id="fTitle" rows="1" placeholder="Title">${esc(it.title)}</textarea>
+      <div class="fields">
+        ${showStatus ? `<div class="field"><label>Status</label><select id="fStatus">${statusOpts.map(s => `<option value="${s.id}" ${it.status===s.id?'selected':''}>${s.label}</option>`).join('')}</select></div>` : ''}
+        ${it.type !== 'project' ? `<div class="field"><label>Priority</label><select id="fPrio">${PRIORITIES.map(p => `<option value="${p.id}" ${it.priority===p.id?'selected':''}>${p.label}</option>`).join('')}</select></div>` : ''}
+        <div class="field"><label>Due date</label><input type="date" id="fDue" value="${esc(it.due||'')}"></div>
+        ${it.type === 'task' ? `<div class="field"><label>Epic</label><select id="fEpic"><option value="">— No epic —</option>${epicOptions.map(e => `<option value="${e.id}" ${curEpic?.id===e.id?'selected':''}>${esc(e.title)}</option>`).join('')}</select></div>` : ''}
+        ${(it.type === 'project' || it.type === 'epic') ? `<div class="field"><label>Color</label><div class="swatches">${COLORS.map(c => `<button class="swatch ${it.color===c?'on':''}" data-color="${c}" style="background:${c}" aria-label="color"></button>`).join('')}</div></div>` : ''}
+      </div>
+
+      ${childType ? `<div class="section">
+        <div class="section-head"><h4>${TYPE_LABEL[childType]}s ${kids.length ? `<span style="color:var(--muted);font-weight:500">· ${prog(kids).done}/${kids.length} done</span>` : ''}</h4></div>
+        ${it.type === 'project' ? projectTaskSummary(it) : ''}
+        <div id="kids">${kids.map(k => childRow(k)).join('')}</div>
+        <div class="inline-add"><input id="newKid" placeholder="Add ${TYPE_LABEL[childType].toLowerCase()}… (Enter)"><button class="btn" id="addKid">Add</button></div>
+      </div>` : ''}
+
+      <div class="section">
+        <div class="section-head"><h4>Notes</h4><button class="btn small" id="notesToggle">${notesEditing ? 'Done' : 'Edit'}</button></div>
+        ${notesEditing ? `<textarea class="notes-edit" id="fNotes" placeholder="Markdown supported: # heading, **bold**, - lists, \`code\`, [link](https://…)">${esc(it.notes)}</textarea>`
+          : `<div class="md" id="notesView">${md(it.notes || '')}</div>`}
+      </div>
+
+      <div class="section">
+        <div class="section-head"><h4>Links</h4></div>
+        <div id="links">${(it.links||[]).map(l => `<div class="link-row"><span>${/github\.com|gitlab\.com|bitbucket\.org/.test(l.url) ? '🐙' : '🔗'}</span>
+          <div style="flex:1;min-width:0"><a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.label || l.url)}</a>${l.label ? `<div class="u">${esc(l.url)}</div>` : ''}</div>
+          <button class="icon-btn" data-dellink="${l.id}" title="Remove">✕</button></div>`).join('')}</div>
+        <div class="link-form"><input id="lLabel" placeholder="Label (e.g. Repo)"><input id="lUrl" placeholder="https://github.com/…" inputmode="url"><button class="btn" id="addLink">Add link</button></div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><h4>Files, sketches &amp; mocks</h4>
+          <button class="btn small" id="addFile">＋ Files</button><button class="btn small" id="addSketch">✏️ Sketch</button></div>
+        <div class="att-grid" id="atts">${(it.attachments||[]).map(a => `<div class="att" data-att="${a.id}" data-media="${it.id}:${a.id}" title="${esc(a.name)}">
+          ${a.kind === 'video' || a.kind === 'gif' ? `<span class="kind">${a.kind.toUpperCase()}</span>` : ''}<span class="nm">${esc(a.name)}</span></div>`).join('')}</div>
+        <div class="dropzone" id="dz">${isTouch() ? 'Tap “＋ Files” to add photos, screenshots or videos.' : 'Drop images, GIFs or videos here, or paste a screenshot (Ctrl/⌘+V).'}</div>
+      </div>
+
+      <div class="foot">
+        <span>Created ${new Date(it.createdAt).toLocaleString()}</span><span>· Updated ${new Date(it.updatedAt).toLocaleString()}</span>
+        ${it.doneAt ? `<span>· Done ${new Date(it.doneAt).toLocaleDateString()}</span>` : ''}
+        <span class="spacer"></span>
+        <button class="btn danger small" id="delItem">Delete ${TYPE_LABEL[it.type].toLowerCase()}</button>
+      </div>
+    </div></div>`;
+
+  const ttl = $('#fTitle');
+  const autosize = () => { ttl.style.height = 'auto'; ttl.style.height = ttl.scrollHeight + 'px'; };
+  autosize();
+  ttl.addEventListener('input', () => { it.title = ttl.value.replace(/\n/g,' '); touch(it); persist(); autosize(); });
+  ttl.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); ttl.blur(); } });
+  ttl.addEventListener('blur', () => { if(!it.title.trim()){ it.title = 'Untitled'; ttl.value = it.title; persist(); } render(); });
+  if(focusTitle){ ttl.focus(); ttl.select(); }
+
+  $('#fStatus')?.addEventListener('change', e => { setStatus(it, e.target.value); recomputeMilestones(); persist(); render(); renderDetail(); });
+  $('#fPrio')?.addEventListener('change', e => { it.priority = e.target.value; touch(it); persist(); render(); });
+  $('#fDue').addEventListener('change', e => { it.due = e.target.value; touch(it); persist(); render(); });
+  $('#fEpic')?.addEventListener('change', e => { it.parentId = e.target.value || proj.id; touch(it); recomputeMilestones(); persist(); render(); renderDetail(); });
+  $$('[data-color]', wrap).forEach(b => b.onclick = () => { it.color = b.dataset.color; touch(it); persist(); render(); renderDetail(); });
+
+  if(childType){
+    const addK = () => { const v = $('#newKid').value.trim(); if(!v) return;
+      mkItem(childType, it.id, v, childType === 'project' ? {} : {status: childType === 'epic' ? 'todo' : 'todo'});
+      recomputeMilestones(); persist(); render(); renderDetail(); $('#newKid').focus(); };
+    $('#addKid').onclick = addK;
+    $('#newKid').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); addK(); } });
+  }
+  $('#kids')?.addEventListener('click', e => {
+    const cb = e.target.closest('input[type=checkbox]');
+    if(cb){ setStatus(item(cb.dataset.id), cb.checked ? 'done' : 'todo'); recomputeMilestones(); persist(); render(); renderDetail(); return; }
+    const nm = e.target.closest('[data-goto]'); if(nm) openDetail(nm.dataset.goto);
+  });
+
+  $('#notesToggle').onclick = () => { notesEditing = !notesEditing; renderDetail(); if(notesEditing) $('#fNotes').focus(); };
+  $('#fNotes')?.addEventListener('input', e => { it.notes = e.target.value; touch(it); persist(); });
+
+  const addLink = () => {
+    let url = $('#lUrl').value.trim(); const label = $('#lLabel').value.trim(); if(!url) return;
+    if(!/^[a-z]+:\/\//i.test(url)) url = 'https://' + url;
+    it.links.push({id:uid(), label, url}); touch(it); persist(); render(); renderDetail();
+  };
+  $('#addLink').onclick = addLink;
+  $('#lUrl').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); addLink(); } });
+  $$('[data-dellink]', wrap).forEach(b => b.onclick = () => { it.links = it.links.filter(l => l.id !== b.dataset.dellink); touch(it); persist(); render(); renderDetail(); });
+
+  $('#addFile').onclick = () => { const fi = $('#fileInput'); fi.value = ''; fi.onchange = async () => { await addFiles(it, [...fi.files]); render(); renderDetail(); }; fi.click(); };
+  $('#addSketch').onclick = () => openSketch(it);
+  $('#atts').addEventListener('click', e => { const a = e.target.closest('[data-att]'); if(a) openLightbox(it, a.dataset.att); });
+  const dz = $('#mbody');
+  dz.addEventListener('dragover', e => { if(e.dataTransfer?.types?.includes('Files')){ e.preventDefault(); $('#dz').classList.add('over'); } });
+  dz.addEventListener('dragleave', e => { if(e.target === dz) $('#dz').classList.remove('over'); });
+  dz.addEventListener('drop', async e => { if(!e.dataTransfer?.files?.length) return; e.preventDefault(); $('#dz')?.classList.remove('over'); await addFiles(it, [...e.dataTransfer.files]); render(); renderDetail(); });
+
+  $('#delItem').onclick = async () => {
+    const n = descendants(it.id).length;
+    if(!confirm(`Delete this ${TYPE_LABEL[it.type].toLowerCase()} “${it.title}”${n ? ` and everything inside it (${n} item${n>1?'s':''})` : ''}? This can't be undone.`)) return;
+    await deleteItem(it.id); persist(); ui.modalStack.pop();
+    ui.modalStack = ui.modalStack.filter(x => item(x));
+    if(!ui.modalStack.length) closeModal(); else { render(); renderDetail(); }
+  };
+  wrap.querySelector('.modal-head').onclick = e => {
+    const b = e.target.closest('button'); if(!b) return;
+    if(b.dataset.d === 'close') closeModal();
+    if(b.dataset.d === 'back') backModal();
+    if(b.dataset.go) openDetail(b.dataset.go);
+  };
+  hydrateMedia(wrap);
+}
+function childRow(k){
+  const isSub = k.type === 'subtask';
+  const sub = k.type === 'epic' ? prog(tasksOfEpic(k.id)) : k.type === 'task' ? prog(children(k.id,'subtask')) : null;
+  return `<div class="child-row">
+    ${isSub ? `<input type="checkbox" data-id="${k.id}" ${k.status==='done'?'checked':''}>` : k.color ? `<span class="dot" style="background:${k.color}"></span>` : ''}
+    <span class="name ${k.status==='done'?'done':''}" data-goto="${k.id}">${esc(k.title)}</span>
+    ${sub && sub.total ? `<span class="meta" style="margin:0">${sub.done}/${sub.total}</span>` : ''}
+    ${!isSub ? `<span class="status-pill ${k.status}">${STATUSES.find(s=>s.id===k.status)?.label}</span>` : ''}
+    <button class="icon-btn" style="height:28px;min-width:28px;font-size:14px" data-goto="${k.id}" title="Open">›</button>
+  </div>`;
+}
+function projectTaskSummary(p){
+  const pr = prog(tasksOfProject(p.id)); const pct = pr.total ? pr.done/pr.total*100 : 0;
+  return `<div class="meta" style="margin:0 0 10px"><span class="bar ${pct===100?'full':''}" style="max-width:260px"><i style="width:${pct}%"></i></span><span>${pr.done}/${pr.total} tasks across the project</span></div>`;
+}
+function safeUrl(u){ return /^(https?|mailto|vscode|github-desktop|file):/i.test(u) ? u : '#'; }
+
+/* paste screenshots into the open item */
+document.addEventListener('paste', async e => {
+  const id = ui.modalStack[ui.modalStack.length-1]; if(!id || $('.sketch') || ui.lightbox) return;
+  if(e.target.matches('input,textarea') && !e.clipboardData.files.length) return;
+  const files = [...(e.clipboardData?.files || [])]; if(!files.length) return;
+  e.preventDefault(); await addFiles(item(id), files); render(); renderDetail();
+});
+document.addEventListener('keydown', e => {
+  if(e.key !== 'Escape') return;
+  if($('.sketch')) return;
+  if(ui.lightbox) return closeLightbox();
+  if($('#menu')) return closeMenu();
+  if($('#drawer')) return closeDrawer();
+  if($('#msModal')) return $('#msModal').remove();
+  if($('#syncModal')) return $('#syncModal').remove();
+  if($('#modal') && !e.target.matches('input,textarea,select')) closeModal();
+});
+
+/* ---------------- Lightbox ---------------- */
+async function openLightbox(it, attId){
+  closeLightbox();
+  ui.lightbox = { itemId:it.id, attId };
+  const lb = document.createElement('div'); lb.className = 'lightbox'; lb.id = 'lightbox';
+  document.body.appendChild(lb);
+  await drawLightbox();
+}
+function closeLightbox(){ ui.lightbox = null; $('#lightbox')?.remove(); }
+async function drawLightbox(){
+  const lb = $('#lightbox'); const it = item(ui.lightbox.itemId); const list = it.attachments;
+  const i = list.findIndex(a => a.id === ui.lightbox.attId); const a = list[i];
+  if(!a) return closeLightbox();
+  const u = await attUrl(a);
+  const visual = a.kind === 'image' || a.kind === 'gif';
+  lb.innerHTML = `<div class="lb-bar"><span class="nm">${esc(a.name)} · ${fmtSize(a.size)}</span>
+    ${visual ? `<button data-lb="annotate">✏️ <span class="hide-sm">Annotate</span></button>` : ''}
+    <button data-lb="download">⬇</button><button data-lb="delete">🗑</button><button data-lb="close">✕</button></div>
+    <div class="lb-stage">${!u ? '<p>File not found in storage.</p>' : a.kind === 'video' ? `<video src="${u}" controls playsinline autoplay loop></video>` : visual ? `<img src="${u}" alt="">` :
+      `<div style="text-align:center"><div style="font-size:60px">📄</div><p>${esc(a.name)}</p><button class="btn" data-lb="download">Download / open</button></div>`}
+      ${list.length > 1 ? `<button class="lb-nav prev" data-lb="prev">‹</button><button class="lb-nav next" data-lb="next">›</button>` : ''}</div>`;
+  lb.onclick = async e => {
+    const b = e.target.closest('[data-lb]');
+    if(!b){ if(e.target.classList.contains('lb-stage')) closeLightbox(); return; }
+    const act = b.dataset.lb;
+    if(act === 'close') closeLightbox();
+    if(act === 'prev' || act === 'next'){ ui.lightbox.attId = list[(i + (act==='next'?1:-1) + list.length) % list.length].id; drawLightbox(); }
+    if(act === 'download' && u){ const l = document.createElement('a'); l.href = u; l.download = a.name; document.body.appendChild(l); l.click(); l.remove(); }
+    if(act === 'annotate'){ const b2 = await getBlob(a); closeLightbox(); openSketch(it, b2, a.name); }
+    if(act === 'delete'){ if(!confirm('Delete “' + a.name + '”?')) return;
+      await removeAttachmentBlob(a); it.attachments = it.attachments.filter(x => x.id !== a.id); touch(it); persist();
+      closeLightbox(); render(); if($('#modal')) renderDetail(); }
+  };
+  let sx = null;
+  lb.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, {passive:true});
+  lb.addEventListener('touchend', e => { if(sx == null || list.length < 2) return; const dx = e.changedTouches[0].clientX - sx; sx = null;
+    if(Math.abs(dx) > 60){ ui.lightbox.attId = list[(i + (dx < 0 ? 1 : -1) + list.length) % list.length].id; drawLightbox(); } });
+}
+document.addEventListener('keydown', e => { if(!ui.lightbox) return; if(e.key === 'ArrowRight') $('[data-lb=next]')?.click(); if(e.key === 'ArrowLeft') $('[data-lb=prev]')?.click(); });
+const fmtSize = n => n > 1e6 ? (n/1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n/1e3)) + ' KB';
+
+/* ---------------- Sketch pad ---------------- */
+function openSketch(it, baseBlob=null, baseName=''){
+  const sk = document.createElement('div'); sk.className = 'sketch';
+  const inks = ['#1d1e21','#ef4444','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ffffff'];
+  sk.innerHTML = `<div class="sk-bar">
+    <button class="btn small" data-s="cancel">Cancel</button>
+    <span class="sep"></span>
+    ${inks.map((c,i) => `<button class="sk-col ${i===0?'on':''}" data-ink="${c}" style="background:${c}"></button>`).join('')}
+    <span class="sep"></span>
+    <button class="sk-tool on" data-size="3">Fine</button><button class="sk-tool" data-size="7">Med</button><button class="sk-tool" data-size="16">Bold</button>
+    <span class="sep"></span>
+    <button class="sk-tool" data-s="eraser">Eraser</button><button class="sk-tool" data-s="undo">↶ Undo</button><button class="sk-tool" data-s="clear">Clear</button>
+    <span class="spacer"></span>
+    <button class="btn primary small" data-s="save">Save</button></div>
+    <div class="sk-stage"><div class="sk-canvases"><canvas class="bg"></canvas><canvas class="draw"></canvas></div></div>`;
+  document.body.appendChild(sk);
+  const stage = $('.sk-stage', sk), holder = $('.sk-canvases', sk), bg = $('canvas.bg', sk), dr = $('canvas.draw', sk);
+  const bctx = bg.getContext('2d'), ctx = dr.getContext('2d');
+  let W, H, dpr = Math.min(window.devicePixelRatio || 1, 2), img = null;
+  const strokes = []; let cur = null, ink = inks[0], size = 3, erasing = false;
+
+  const setup = () => {
+    const sr = stage.getBoundingClientRect(); const maxW = sr.width - 20, maxH = sr.height - 20;
+    if(img){ const s = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight, 1); W = Math.round(img.naturalWidth * s); H = Math.round(img.naturalHeight * s); }
+    else { W = Math.round(maxW); H = Math.round(maxH); }
+    for(const c of [bg, dr]){ c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px'; }
+    holder.style.width = W + 'px'; holder.style.height = H + 'px';
+    bctx.setTransform(dpr,0,0,dpr,0,0); ctx.setTransform(dpr,0,0,dpr,0,0);
+    bctx.fillStyle = '#ffffff'; bctx.fillRect(0,0,W,H);
+    if(img) bctx.drawImage(img, 0, 0, W, H);
+    redraw();
+  };
+  const drawStroke = s => {
+    ctx.save(); ctx.globalCompositeOperation = s.erase ? 'destination-out' : 'source-over';
+    ctx.strokeStyle = s.color; ctx.lineWidth = s.size; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const p = s.pts; ctx.beginPath(); ctx.moveTo(p[0][0]*W, p[0][1]*H);
+    if(p.length === 1) ctx.lineTo(p[0][0]*W + .01, p[0][1]*H);
+    for(let i = 1; i < p.length; i++){ const mx = (p[i-1][0]+p[i][0])/2*W, my = (p[i-1][1]+p[i][1])/2*H; ctx.quadraticCurveTo(p[i-1][0]*W, p[i-1][1]*H, mx, my); }
+    if(p.length > 1) ctx.lineTo(p[p.length-1][0]*W, p[p.length-1][1]*H);
+    ctx.stroke(); ctx.restore();
+  };
+  const redraw = () => { ctx.clearRect(0,0,W,H); strokes.forEach(drawStroke); if(cur) drawStroke(cur); };
+  const pt = e => { const r = dr.getBoundingClientRect(); return [(e.clientX - r.left)/r.width, (e.clientY - r.top)/r.height]; };
+  dr.addEventListener('pointerdown', e => { dr.setPointerCapture(e.pointerId); cur = {color:ink, size: erasing ? size*3 : size, erase:erasing, pts:[pt(e)]}; redraw(); });
+  dr.addEventListener('pointermove', e => { if(!cur) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for(const ev of evs) cur.pts.push(pt(ev)); redraw(); });
+  const up = () => { if(cur){ strokes.push(cur); cur = null; redraw(); } };
+  dr.addEventListener('pointerup', up); dr.addEventListener('pointercancel', up);
+
+  sk.onclick = async e => {
+    const b = e.target.closest('button'); if(!b) return;
+    if(b.dataset.ink){ ink = b.dataset.ink; erasing = false; $$('[data-ink]', sk).forEach(x => x.classList.toggle('on', x === b)); $('[data-s=eraser]', sk).classList.remove('on'); }
+    if(b.dataset.size){ size = +b.dataset.size; $$('[data-size]', sk).forEach(x => x.classList.toggle('on', x === b)); }
+    const s = b.dataset.s;
+    if(s === 'eraser'){ erasing = !erasing; b.classList.toggle('on', erasing); }
+    if(s === 'undo'){ strokes.pop(); redraw(); }
+    if(s === 'clear'){ if(strokes.length && confirm('Clear the drawing?')){ strokes.length = 0; redraw(); } }
+    if(s === 'cancel'){ if(!strokes.length || confirm('Discard this sketch?')) close(); }
+    if(s === 'save'){
+      const out = document.createElement('canvas'); out.width = bg.width; out.height = bg.height;
+      const o = out.getContext('2d'); o.drawImage(bg, 0, 0); o.drawImage(dr, 0, 0);
+      out.toBlob(async blob => {
+        const stamp = new Date().toISOString().slice(0,16).replace(/[:T]/g,'-');
+        const name = (baseName ? baseName.replace(/\.[^.]+$/, '') + '-annotated-' : 'sketch-') + stamp + '.png';
+        await addFiles(it, [new File([blob], name, {type:'image/png'})]);
+        close(); render(); if($('#modal')) renderDetail();
+      }, 'image/png');
+    }
+  };
+  const onResize = () => { if(!img) { /* keep strokes in relative coords */ } setup(); };
+  window.addEventListener('resize', onResize);
+  function close(){ window.removeEventListener('resize', onResize); sk.remove(); }
+  if(baseBlob){ img = new Image(); img.onload = setup; img.src = URL.createObjectURL(baseBlob); } else requestAnimationFrame(setup);
+}
+
+/* ---------------- Milestone editor ---------------- */
+function openMilestone(mid){
+  const p = curProject(); if(!p) return;
+  const isNew = !mid;
+  const m = isNew ? { id:uid(), projectId:p.id, title:'', due:'', notes:'', taskIds:[], epicIds:[], achievedAt:null } : structuredClone(state.milestones[mid]);
+  if(!m) return;
+  const w = document.createElement('div'); w.className = 'modal-wrap'; w.id = 'msModal';
+  const eps = epicsOf(p.id); const loose = tasksOfProject(p.id).filter(t => !epicOf(t));
+  const taskBox = t => `<label class="check-item"><input type="checkbox" data-t="${t.id}" ${m.taskIds.includes(t.id)?'checked':''}> <span style="${t.status==='done'?'text-decoration:line-through;color:var(--muted)':''}">${esc(t.title)}</span></label>`;
+  w.innerHTML = `<div class="modal"><div class="modal-head"><div class="crumbs"><span class="type-label">${isNew ? 'New milestone' : 'Milestone'}</span></div><button class="icon-btn" data-x>✕</button></div>
+    <div class="modal-body">
+      <input class="title-input" id="mTitle" placeholder="Milestone name (e.g. MVP, Beta, v1.0)" value="${esc(m.title)}">
+      <div class="fields"><div class="field"><label>Target date</label><input type="date" id="mDue" value="${esc(m.due)}"></div></div>
+      <div class="section"><div class="section-head"><h4>What has to be done?</h4></div>
+        <div class="meta" style="margin-bottom:6px">Tick whole epics (every task in them, including ones added later) or individual tasks.</div>
+        <div class="check-list">
+          ${eps.map(e => `<div class="check-group"><label class="gh"><input type="checkbox" data-e="${e.id}" ${m.epicIds.includes(e.id)?'checked':''}><span class="dot" style="background:${e.color}"></span>${esc(e.title)} <span style="color:var(--muted);font-weight:400">(whole epic)</span></label>
+            ${tasksOfEpic(e.id).map(taskBox).join('')}</div>`).join('')}
+          ${loose.length ? `<div class="check-group"><div class="gh" style="color:var(--muted)">No epic</div>${loose.map(taskBox).join('')}</div>` : ''}
+          ${!eps.length && !loose.length ? '<div class="meta">Add some epics or tasks first.</div>' : ''}
+        </div></div>
+      <div class="section"><div class="section-head"><h4>Notes</h4></div><textarea class="notes-edit" id="mNotes" style="min-height:80px">${esc(m.notes)}</textarea></div>
+      <div class="foot">${!isNew ? '<button class="btn danger small" id="mDel">Delete milestone</button>' : ''}<span class="spacer"></span><button class="btn" data-x>Cancel</button><button class="btn primary" id="mSave">Save</button></div>
+    </div></div>`;
+  document.body.appendChild(w);
+  const sync = () => {
+    $$('[data-e]', w).forEach(cb => { $$('[data-t]', cb.closest('.check-group')).forEach(t => { t.disabled = cb.checked; if(cb.checked) t.checked = true; }); });
+  };
+  w.addEventListener('change', e => { if(e.target.dataset.e){ if(!e.target.checked) $$('[data-t]', e.target.closest('.check-group')).forEach(t => t.checked = m.taskIds.includes(t.dataset.t)); sync(); } });
+  sync();
+  $$('[data-x]', w).forEach(b => b.onclick = () => w.remove());
+  w.addEventListener('click', e => { if(e.target === w) w.remove(); });
+  $('#mSave', w).onclick = () => {
+    m.title = $('#mTitle', w).value.trim() || 'Milestone';
+    m.due = $('#mDue', w).value; m.notes = $('#mNotes', w).value;
+    m.epicIds = $$('[data-e]', w).filter(c => c.checked).map(c => c.dataset.e);
+    m.taskIds = $$('[data-t]', w).filter(c => c.checked && !c.disabled).map(c => c.dataset.t);
+    m.updatedAt = now(); state.milestones[m.id] = m; recomputeMilestones(); persist(); w.remove(); render();
+  };
+  $('#mDel', w)?.addEventListener('click', () => { if(confirm('Delete this milestone?')){ delete state.milestones[m.id]; state.deleted[m.id] = now(); persist(); w.remove(); render(); } });
+  if(isNew) $('#mTitle', w).focus();
+}
+
+/* ============================================================
+   SYNC SETTINGS / BACKUP
+   ============================================================ */
+function openSyncSettings(){
+  const w = document.createElement('div'); w.className = 'modal-wrap'; w.id = 'syncModal';
+  const c = sync || { owner:'', repo:'project-tracker-data', branch:'', token:'' };
+  w.innerHTML = `<div class="modal" style="width:min(560px,100%)"><div class="modal-head"><div class="crumbs"><span class="type-label">Sync with GitHub</span></div><button class="icon-btn" data-x>✕</button></div>
+    <div class="modal-body">
+      ${syncOn() ? `<p style="margin-top:0">Syncing with <b>${esc(sync.owner)}/${esc(sync.repo)}</b>. Status: ${SYNC_LABEL[syncStatus]}${syncErr ? ' (' + esc(syncErr) + ')' : ''}.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="sNow">Sync now</button><button class="btn" id="sEdit">Change token or repo</button><button class="btn danger" id="sOff">Stop syncing on this device</button></div>
+        <p class="meta" style="font-size:13px">Your data stays on this device either way. Stopping just ends syncing here.</p>`
+      : `<p style="margin-top:0">Your tracker data (and attachments) will be saved as commits in a <b>private</b> GitHub repo, so all your devices share it.</p>
+        <ol style="padding-left:20px;font-size:14px;line-height:1.55">
+          <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → New fine-grained token</a>.</li>
+          <li><b>Repository access:</b> Only select repositories → your data repo.</li>
+          <li><b>Permissions → Repository → Contents:</b> Read and write. Nothing else is needed.</li>
+          <li>Generate it, copy it, and paste it below. Do this once per device (or reuse the same token).</li>
+        </ol>`}
+      <div id="sForm" class="${syncOn() ? 'hidden' : ''}">
+        <div class="fields" style="grid-template-columns:1fr 1fr">
+          <div class="field"><label>GitHub username</label><input id="sOwner" value="${esc(c.owner)}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+          <div class="field"><label>Data repo</label><input id="sRepo" value="${esc(c.repo)}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+          <div class="field"><label>Branch (optional)</label><input id="sBranch" value="${esc(c.branch)}" placeholder="default branch" autocapitalize="off"></div>
+          <div class="field"><label>Access token</label><input id="sToken" type="password" value="${esc(c.token)}" placeholder="github_pat_…" autocomplete="off"></div>
+        </div>
+        <div id="sMsg" class="meta" style="font-size:13px;min-height:18px"></div>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap" id="sBtns"><button class="btn primary" id="sConnect">Connect</button></div>
+      </div>
+      <p class="meta" style="font-size:12px;margin-top:18px">The token is stored only in this browser on this device. It is never written to either repo.</p>
+    </div></div>`;
+  document.body.appendChild(w);
+  const close = () => w.remove();
+  $$('[data-x]', w).forEach(b => b.onclick = close);
+  w.addEventListener('click', e => { if(e.target === w) close(); });
+  $('#sNow', w)?.addEventListener('click', () => { close(); syncNow(); });
+  $('#sEdit', w)?.addEventListener('click', () => { $('#sForm', w).classList.remove('hidden'); $('#sEdit', w).remove(); });
+  $('#sOff', w)?.addEventListener('click', async () => {
+    if(!confirm('Stop syncing on this device? Your data stays here; the GitHub repo is left untouched.')) return;
+    sync = null; await idbDel('kv','sync'); close(); setSyncInd('saved'); render(); toast('Sync turned off on this device');
+  });
+  const msg = t => $('#sMsg', w).textContent = t;
+  $('#sConnect', w).onclick = async () => {
+    const cfg = { owner:$('#sOwner', w).value.trim(), repo:$('#sRepo', w).value.trim(), branch:$('#sBranch', w).value.trim(), token:$('#sToken', w).value.trim(), lastSha:null, remoteHash:null, up:[], del:[] };
+    if(!cfg.owner || !cfg.repo || !cfg.token) return msg('Fill in username, repo and token.');
+    msg('Checking access…');
+    let repo;
+    try { repo = await gh('', {cfg}); } catch(e){ return msg(e.status === 401 ? 'GitHub rejected the token.' : 'Could not reach GitHub: ' + e.message); }
+    if(!repo) return msg(`Can't see ${cfg.owner}/${cfg.repo}. Check the name, and that the token has access to this repo.`);
+    if(!repo.private && !confirm(`${cfg.owner}/${cfg.repo} is PUBLIC, so anyone could read your notes and files. Use it anyway?`)) return msg('Pick a private repo.');
+    let p;
+    try { p = await pullRemote(cfg); } catch(e){ return msg('Could not read the repo: ' + e.message); }
+    const localAtts = () => Object.values(state.items).flatMap(i => i.attachments || []).map(attFile);
+    const finish = async (mode) => {
+      sync = cfg;
+      if(mode === 'replace'){
+        for(const n of localAtts()) await Local.del(n).catch(() => {});
+        state.items = {}; state.milestones = {}; state.deleted = {}; clearUrlCache();
+      }
+      if(p.exists){ const ch = mergeRemote(p.data); sync.lastSha = p.sha; sync.remoteHash = hashStr(payloadJson(p.data)); }
+      if(mode !== 'replace'){
+        const remoteAtts = new Set(p.exists ? Object.values(p.data.items).flatMap(i => i.attachments || []).map(attFile) : []);
+        sync.up = localAtts().filter(n => !remoteAtts.has(n));
+      }
+      if(!projects().some(x => x.id === prefs.cur)) prefs.cur = projects()[0]?.id || null;
+      await saveSyncCfg(); await Local.save(state); savePrefs();
+      close(); render(); toast('Connected to ' + cfg.owner + '/' + cfg.repo); syncNow();
+    };
+    if(p.exists && Object.keys(state.items).length){
+      msg('This repo already has tracker data. What should happen to the data on this device?');
+      $('#sBtns', w).innerHTML = `<button class="btn primary" id="sReplace">Use GitHub data (recommended)</button><button class="btn" id="sMerge">Merge both</button>`;
+      $('#sReplace', w).onclick = () => finish('replace');
+      $('#sMerge', w).onclick = () => finish('merge');
+    } else finish('merge');
+  };
+}
+
+function blobToDataURL(b){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); }); }
+async function exportBackup(){
+  await flushLocal();
+  toast('Preparing backup…');
+  const files = {};
+  for(const a of Object.values(state.items).flatMap(i => i.attachments || [])){ const b = await getBlob(a); if(b) files[attFile(a)] = await blobToDataURL(b); }
+  const blob = new Blob([JSON.stringify({ app:'project-tracker', exportedAt:now(), state, files })], {type:'application/json'});
+  const name = 'project-tracker-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  const file = new File([blob], name, {type:'application/json'});
+  if(isTouch() && navigator.canShare?.({files:[file]})){
+    try { await navigator.share({ files:[file], title:name }); return; } catch(e){ if(e.name === 'AbortError') return; }
+  }
+  const u = URL.createObjectURL(blob); const l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 5000);
+}
+$('#importInput').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    const s = data.state || data; if(!s.items) throw new Error('Not a Project Tracker backup');
+    if(!confirm(`Replace everything here with the backup from ${data.exportedAt ? new Date(data.exportedAt).toLocaleString() : 'this file'}?` + (syncOn() ? '\n\nThis will also replace what is in your GitHub repo.' : ''))) return;
+    const old = state;
+    for(const [n, d] of Object.entries(data.files || {})){ const b = await (await fetch(d)).blob(); await Local.put(n, b); if(syncOn()) sync.up.push(n); }
+    state = migrate(s); state.deleted = {};
+    // mark everything new so it wins over older copies on other devices, and tombstone what's gone
+    const t = now();
+    for(const it of Object.values(state.items)) it.updatedAt = t;
+    for(const m of Object.values(state.milestones)) m.updatedAt = t;
+    for(const id of [...Object.keys(old.items), ...Object.keys(old.milestones)]) if(!state.items[id] && !state.milestones[id]) state.deleted[id] = t;
+    if(syncOn()) await saveSyncCfg();
+    clearUrlCache(); closeModal(); persist(); render(); toast('Backup imported');
+  } catch(err){ toast('Import failed: ' + err.message); }
+});
+
+function migrate(s){
+  s.version ??= 1; s.items ??= {}; s.milestones ??= {}; s.deleted ??= {}; delete s.settings; delete s.app;
+  for(const i of Object.values(s.items)){ i.links ??= []; i.attachments ??= []; i.notes ??= ''; i.priority ??= 'none'; }
+  for(const m of Object.values(s.milestones)){ m.taskIds ??= []; m.epicIds ??= []; m.updatedAt ??= ''; }
+  return s;
+}
+
+/* ---------------- Sample data ---------------- */
+function seed(){
+  state = blankState();
+  const p = mkItem('project', null, 'Project Tracker', {notes:'# Welcome 👋\nThis is a sample project. Open cards to see subtasks, notes, links and attachments.\n\n- Drag cards between columns (long-press on a phone)\n- Use **Outline** to see the whole hierarchy\n- Use **Milestones** to group tasks into goals\n\nDelete this project from its details when you\'re ready.'});
+  p.links.push({id:uid(), label:'Repo', url:'https://github.com/'});
+  const e1 = mkItem('epic', p.id, 'Core board');
+  const e2 = mkItem('epic', p.id, 'Attachments & media');
+  const t1 = mkItem('task', e1.id, 'Kanban columns with drag & drop', {status:'done', priority:'high'});
+  const t2 = mkItem('task', e1.id, 'Card detail editor', {status:'doing', priority:'med'});
+  mkItem('subtask', t2.id, 'Status & priority', {status:'done'});
+  mkItem('subtask', t2.id, 'Markdown notes', {status:'done'});
+  mkItem('subtask', t2.id, 'Repo links', {status:'todo'});
+  mkItem('task', e1.id, 'Outline view', {status:'todo'});
+  const t4 = mkItem('task', e2.id, 'Image & video uploads', {status:'todo', priority:'med'});
+  mkItem('subtask', t4.id, 'Paste screenshots', {status:'todo'});
+  mkItem('subtask', t4.id, 'Sketch pad', {status:'todo'});
+  mkItem('task', e2.id, 'Annotate screenshots', {status:'backlog', priority:'low'});
+  const ms = {id:uid(), projectId:p.id, title:'MVP', due:'', notes:'', taskIds:[t4.id], epicIds:[e1.id], achievedAt:null, updatedAt:now()};
+  state.milestones[ms.id] = ms;
+  prefs.cur = p.id;
+  recomputeMilestones(false);
+}
+
+/* ---------------- Boot ---------------- */
+async function boot(){
+  let saved = null;
+  try { saved = await Local.load(); sync = await idbGet('kv','sync') || null; }
+  catch(e){ console.warn('IndexedDB unavailable', e); toast('Storage is unavailable in this browser. Use Export to keep your work.'); }
+  if(sync){ sync.up ??= []; sync.del ??= []; }
+  // carry over settings from the first version of the app
+  if(saved?.settings){ prefs.cur ??= saved.settings.currentProjectId; prefs.theme ??= saved.settings.theme; }
+  if(saved) state = migrate(saved);
+  else if(!syncOn()){ seed(); persist(); }
+  else state = migrate(blankState());
+  setSyncInd(syncOn() ? 'syncing' : 'saved');
+  render();
+  if(syncOn()) syncNow();
+  if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+boot();
+</script>
+
+</body>
+</html>
